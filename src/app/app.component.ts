@@ -5,6 +5,7 @@ import { filter } from 'rxjs/operators';
 import { UserService } from './api/user.service';
 import { DataService } from './api/data.service';
 import { PageTitleService } from './api/page-title.service';
+import { ProjectService } from './api/project.service';
 import { SearchStateService } from './api/search-state.service';
 import { MergeLinkDirective } from './shared/merge-link.directive';
 import { CommonModule } from '@angular/common';
@@ -28,6 +29,7 @@ export class AppComponent {
   sessionExpired = false;
   title = 'roma-client';
   activeRoute = '';
+  private projectsLoadedFor: boolean | null = null;
 
   constructor(
     private userService: UserService,
@@ -39,6 +41,7 @@ export class AppComponent {
     // Injected only to instantiate the root singleton eagerly, so its
     // NavigationEnd subscription (which sets the tab title) starts at boot.
     private pageTitleService: PageTitleService,
+    readonly project: ProjectService,
   ) {
     // Seed the synchronous "current sample" record from the initial URL, so
     // MergeLinkDirective has a race-free value to carry across navigations
@@ -74,6 +77,12 @@ export class AppComponent {
       });
 
     this.userService.loggedIn$.subscribe((status) => {
+      // Load the project list at startup (first emission) and again when
+      // logging in or out changes which projects are visible.
+      if (this.projectsLoadedFor !== status) {
+        this.projectsLoadedFor = status;
+        this.project.load();
+      }
       this.isLoggedIn = status;
       this.isAdmin = status ? this.userService.isAdmin() : false;
       const info = status ? this.userService.getUserInfo() : null;

@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { ProjectService } from './project.service';
 import { UserService } from './user.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -13,11 +14,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // inject() must run synchronously in the interceptor's own call frame —
   // captured here so it's available inside the async catchError below.
   const userService = inject(UserService);
+  const project = inject(ProjectService).slug;
 
   const token = localStorage.getItem('authToken');
   const authedReq = token
-    ? req.clone({ setHeaders: { Authorization: `Token ${token}`, 'X-Project': 'rlb' } })
-    : req.clone({ setHeaders: { 'X-Project': 'rlb' } });
+    ? req.clone({ setHeaders: { Authorization: `Token ${token}`, 'X-Project': project } })
+    : req.clone({ setHeaders: { 'X-Project': project } });
 
   return next(authedReq).pipe(
     catchError((err: unknown) => {
@@ -38,7 +40,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         // could submit the mutation anonymously, silently dropping the
         // user's attribution instead of failing loudly.
         if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
-          return next(req.clone({ setHeaders: { 'X-Project': 'rlb' } }));
+          return next(req.clone({ setHeaders: { 'X-Project': project } }));
         }
       }
       return throwError(() => err);
