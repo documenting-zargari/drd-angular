@@ -1,6 +1,21 @@
 <div class="container">
-  <h1>Romani Language Database</h1>
+  <h1>{{ project.current()?.name ?? 'Romani Language Database' }}</h1>
   <p>A project implemented by the Austrian Academy of Sciences</p>
+
+  <div *ngIf="project.projects().length > 1" class="dropdown mb-2 project-switcher">
+    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+      aria-expanded="false" title="Switch language database">
+      <i class="bi bi-translate me-2"></i>{{ project.current()?.name ?? project.slug }}
+    </button>
+    <ul class="dropdown-menu">
+      <li *ngFor="let p of project.projects()">
+        <a class="dropdown-item" href="#" [class.active]="p.slug === project.slug"
+          (click)="$event.preventDefault(); project.switchTo(p.slug)">
+          {{ p.name }}<span *ngIf="!p.is_public" class="badge text-bg-secondary ms-2">not public</span>
+        </a>
+      </li>
+    </ul>
+  </div>
 
   <nav class="navbar navbar-expand-xl bg-light border-bottom shadow-sm">
     <div class="container-fluid">
