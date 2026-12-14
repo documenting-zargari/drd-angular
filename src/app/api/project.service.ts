@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -13,6 +14,25 @@ export interface Project {
   longitude: number | null;
   description: string;
   is_public: boolean;
+}
+
+export interface CategoryOutline {
+  name: string;
+  tag: string | null;
+  children: CategoryOutline[];
+}
+
+/** Answer of POST /projects/<slug>/import-dataset/ (preview or result). */
+export interface DatasetImportResult {
+  dry_run: boolean;
+  stats: Record<string, number>;
+  warnings: string[];
+  categories: CategoryOutline[];
+  samples: string[];
+  master_phrases: string[];
+  existing: Record<string, number>;
+  batch_id?: string;
+  errors?: string[];
 }
 
 export const DEFAULT_PROJECT = 'rlb';
@@ -51,11 +71,12 @@ export class ProjectService {
   readonly current = computed(() => this.projects().find(p => p.slug === this.slug));
 
   private http = inject(HttpClient);
+  private readonly base = `${environment.apiUrl}/projects`;
 
   /** Fetch the visible projects. If the current one isn't among them (gone,
    *  or not visible to this user), fall back to the default project. */
   load(): void {
-    this.http.get<Project[]>(`${environment.apiUrl}/projects/`).subscribe({
+    this.http.get<Project[]>(`${this.base}/`).subscribe({
       next: list => {
         this.projects.set(list);
         if (this.slug !== DEFAULT_PROJECT && !list.some(p => p.slug === this.slug)) {
@@ -68,6 +89,32 @@ export class ProjectService {
         if (err?.status === 404 && this.slug !== DEFAULT_PROJECT) this.switchTo(DEFAULT_PROJECT);
       },
     });
+  }
+
+  // --- Admin (global admins; the dataset import also for project admins) ---
+
+  create(project: Partial<Project>): Observable<Project & { log: string[] }> {
+    return this.http.post<Project & { log: string[] }>(`${this.base}/`, project).pipe(tap(() => this.load()));
+  }
+
+  update(slug: string, changes: Partial<Project>): Observable<Project> {
+    return this.http.patch<Project>(`${this.base}/${slug}/`, changes).pipe(tap(() => this.load()));
+  }
+
+  /** Drops the project's database. `confirm` must repeat the slug. */
+  delete(slug: string, confirm: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${slug}/`, { params: { confirm } }).pipe(tap(() => this.load()));
+  }
+
+  /** Preview (dryRun) or run the first load of `slug` from a long-format CSV. */
+  importDataset(slug: string, file: File, opts: { dryRun: boolean; separator: string; visible: boolean }):
+      Observable<DatasetImportResult> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('dry_run', String(opts.dryRun));
+    form.append('separator', opts.separator);
+    form.append('visible', String(opts.visible));
+    return this.http.post<DatasetImportResult>(`${this.base}/${slug}/import-dataset/`, form);
   }
 
   switchTo(slug: string): void {

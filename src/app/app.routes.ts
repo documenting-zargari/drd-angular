@@ -11,17 +11,37 @@ export const routes: Routes = [
     data: { title: 'Users' },
   },
   {
-    path: 'users',
-    loadComponent: () => import('./users/users.component').then(m => m.UsersComponent),
+    path: 'admin',
+    loadComponent: () => import('./admin/admin.component').then(m => m.AdminComponent),
     canActivate: [AuthGuard],
-    data: { requiredRole: 'admin', title: 'Users' }
+    data: { requiredRole: 'admin', title: 'Admin' },
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'users' },
+      {
+        path: 'users',
+        loadComponent: () => import('./users/users.component').then(m => m.UsersComponent),
+        data: { title: 'Users' },
+      },
+      {
+        path: 'users/:id',
+        loadComponent: () => import('./users/users.component').then(m => m.UsersComponent),
+        data: { title: 'Users' },
+      },
+      {
+        path: 'projects',
+        loadComponent: () => import('./admin/projects-admin.component').then(m => m.ProjectsAdminComponent),
+        data: { title: 'Projects' },
+      },
+      {
+        path: 'import',
+        loadComponent: () => import('./admin/dataset-import.component').then(m => m.DatasetImportComponent),
+        data: { title: 'Import' },
+      },
+    ],
   },
-  {
-    path: 'users/:id',
-    loadComponent: () => import('./users/users.component').then(m => m.UsersComponent),
-    canActivate: [AuthGuard],
-    data: { requiredRole: 'admin', title: 'Users' }
-  },
+  // Old Admin links.
+  { path: 'users', pathMatch: 'full', redirectTo: 'admin/users' },
+  { path: 'users/:id', redirectTo: 'admin/users/:id' },
   {
     path: 'samples',
     loadComponent: () => import('./pages/samples-page/samples-page.component').then(m => m.SamplesPageComponent),

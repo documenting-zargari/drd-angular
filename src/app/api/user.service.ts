@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SearchStateService } from './search-state.service';
+import { ProjectService } from './project.service';
 
 export interface ProjectRole {
   project: string;
@@ -47,6 +48,9 @@ export interface UserWriteData {
   providedIn: 'root',
 })
 export class UserService {
+  /** Role checks default to the project the app is showing. */
+  private readonly project = inject(ProjectService).slug;
+
   private api_url = `${environment.apiUrl}/users`;
   private auth_url = `${environment.apiUrl}/api/token/`;
   private logout_url = `${environment.apiUrl}/api/logout/`;
@@ -194,7 +198,7 @@ export class UserService {
     return this.userInfoSubject.value;
   }
 
-  getRoleForProject(project: string = 'rlb'): string | null {
+  getRoleForProject(project: string = this.project): string | null {
     const info = this.getUserInfo();
     if (!info) return null;
     if (info.is_global_admin) return 'admin';
@@ -202,7 +206,7 @@ export class UserService {
     return pr ? pr.role : null;
   }
 
-  isAdmin(project: string = 'rlb'): boolean {
+  isAdmin(project: string = this.project): boolean {
     return this.getRoleForProject(project) === 'admin';
   }
 
@@ -213,12 +217,12 @@ export class UserService {
     return !!this.getUserInfo()?.is_global_admin;
   }
 
-  isEditor(project: string = 'rlb'): boolean {
+  isEditor(project: string = this.project): boolean {
     const role = this.getRoleForProject(project);
     return role === 'editor' || role === 'admin';
   }
 
-  canEditSample(sampleRef: string, project: string = 'rlb'): boolean {
+  canEditSample(sampleRef: string, project: string = this.project): boolean {
     if (!this.isEditor(project)) return false;
     if (this.isAdmin(project)) return true;
     const info = this.getUserInfo();

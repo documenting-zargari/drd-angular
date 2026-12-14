@@ -256,7 +256,7 @@ export class UsersComponent implements OnInit {
   }
 
   startEdit(user: UserDetail) {
-    this.router.navigate(['/users', user.id]);
+    this.router.navigate(['/admin/users', user.id]);
   }
 
   showPasswordForm() {
@@ -269,7 +269,7 @@ export class UsersComponent implements OnInit {
     this.mode = 'list';
     this.editingUser = null;
     this.clearMessages();
-    this.router.navigate(['/users']);
+    this.router.navigate(['/admin/users']);
     this.loadUsers();
   }
 
