@@ -19,20 +19,30 @@ export interface Project {
 export interface CategoryOutline {
   name: string;
   tag: string | null;
+  /** Existing category a new branch is added under (later uploads). */
+  under: string | null;
   children: CategoryOutline[];
 }
 
 /** Answer of POST /projects/<slug>/import-dataset/ (preview or result). */
 export interface DatasetImportResult {
   dry_run: boolean;
+  /** 'initial': the project's first data; 'add': new samples for a project that has data. */
+  mode: 'initial' | 'add';
   stats: Record<string, number>;
   warnings: string[];
   categories: CategoryOutline[];
   samples: string[];
   master_phrases: string[];
-  existing: Record<string, number>;
   batch_id?: string;
   errors?: string[];
+}
+
+/** GET /projects/<slug>/summary/ */
+export interface ProjectSummary {
+  counts: Record<string, number>;
+  has_data: boolean;
+  users: string[];
 }
 
 export const DEFAULT_PROJECT = 'rlb';
@@ -93,6 +103,14 @@ export class ProjectService {
 
   // --- Admin (global admins; the dataset import also for project admins) ---
 
+  get(slug: string): Observable<Project> {
+    return this.http.get<Project>(`${this.base}/${slug}/`);
+  }
+
+  summary(slug: string): Observable<ProjectSummary> {
+    return this.http.get<ProjectSummary>(`${this.base}/${slug}/summary/`);
+  }
+
   create(project: Partial<Project>): Observable<Project & { log: string[] }> {
     return this.http.post<Project & { log: string[] }>(`${this.base}/`, project).pipe(tap(() => this.load()));
   }
@@ -106,7 +124,7 @@ export class ProjectService {
     return this.http.delete<void>(`${this.base}/${slug}/`, { params: { confirm } }).pipe(tap(() => this.load()));
   }
 
-  /** Preview (dryRun) or run the first load of `slug` from a long-format CSV. */
+  /** Preview (dryRun) or run an upload of samples into `slug` from a long-format CSV. */
   importDataset(slug: string, file: File, opts: { dryRun: boolean; separator: string; visible: boolean }):
       Observable<DatasetImportResult> {
     const form = new FormData();

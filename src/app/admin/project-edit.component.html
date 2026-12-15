@@ -1,0 +1,104 @@
+<nav class="mb-3"><a routerLink="..">&larr; All projects</a></nav>
+
+@if (error()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ error() }}
+    <button type="button" class="btn-close" (click)="error.set('')"></button>
+  </div>
+}
+
+@if (project(); as p) {
+  <div class="d-flex align-items-baseline gap-2 mb-3">
+    <h4 class="mb-0">{{ p.name }}</h4>
+    <code>{{ p.slug }}</code>
+    @if (p.is_public) { <span class="badge text-bg-success">Public</span> }
+    @else { <span class="badge text-bg-light border">Members only</span> }
+  </div>
+
+  @if (justCreated && !summary()?.has_data) {
+    <div class="alert alert-success">
+      <strong>Project created.</strong> Its database is empty. Next step: upload its data below.
+    </div>
+  }
+
+  <!-- Data first when the project is empty: that's the next thing to do. -->
+  <div class="d-flex flex-column gap-4">
+    <section class="card border-0 shadow-sm" [style.order]="summary()?.has_data ? 2 : 1">
+      <div class="card-body">
+        <h5 class="card-title">Data</h5>
+        @if (summary(); as s) {
+          <p class="small text-muted">
+            Now: {{ s.counts['Samples'] }} samples · {{ s.counts['SamplePhrases'] }} answers ·
+            {{ s.counts['MasterPhrases'] }} prompts · {{ s.counts['Categories'] }} categories
+          </p>
+        }
+        @if (isRomani) {
+          <p>Romani samples are added one at a time from the questionnaire template.</p>
+          <a class="btn btn-outline-primary" routerLink="/samples/import">Open the sample import</a>
+        } @else {
+          <app-dataset-upload [slug]="p.slug" [projectName]="p.name" [hasData]="!!summary()?.has_data"
+                              (imported)="loadSummary()" />
+        }
+      </div>
+    </section>
+
+    <section class="card border-0 shadow-sm" [style.order]="summary()?.has_data ? 1 : 2">
+      <div class="card-body">
+        <h5 class="card-title">Details</h5>
+        @if (saved()) { <div class="alert alert-success py-2">Saved.</div> }
+        <app-project-details-form [draft]="draft" [busy]="saving()" [lockPublic]="isRomani"
+                                  submitLabel="Save details" (save)="saveDetails($event)" />
+      </div>
+    </section>
+
+    @if (isGlobalAdmin && !isRomani) {
+      <section class="card border-danger" style="order: 3">
+        <div class="card-body">
+          <h5 class="card-title text-danger">Delete project</h5>
+          @if (!deleteOpen) {
+            <p class="small text-muted mb-2">Removes the project and all its data. Meant for testing; only global
+              admins can do this.</p>
+            <button class="btn btn-outline-danger" (click)="deleteOpen = true">Delete this project…</button>
+          } @else {
+            <div class="alert alert-danger">
+              <p class="mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i>
+                <strong>This permanently deletes {{ p.name }}</strong> and its whole database:</p>
+              @if (summary(); as s) {
+                <ul class="mb-2">
+                  <li>{{ s.counts['Samples'] }} samples with {{ s.counts['SamplePhrases'] }} answers</li>
+                  <li>{{ s.counts['MasterPhrases'] }} prompts and {{ s.counts['Categories'] }} categories</li>
+                  <li>
+                    @if (s.users.length) { the project roles of {{ s.users.length }} user(s): {{ s.users.join(', ') }} }
+                    @else { no user has a role on it }
+                  </li>
+                </ul>
+              }
+              <p class="mb-0">There is <strong>no undo</strong>.</p>
+            </div>
+            <div class="form-check">
+              <input id="del-ack1" class="form-check-input" type="checkbox" [(ngModel)]="ackPermanent">
+              <label class="form-check-label" for="del-ack1">I understand that the data can't be recovered.</label>
+            </div>
+            <div class="form-check mb-3">
+              <input id="del-ack2" class="form-check-input" type="checkbox" [(ngModel)]="ackUsers">
+              <label class="form-check-label" for="del-ack2">I understand that everyone with a role on this project
+                loses access to it, and links to it stop working.</label>
+            </div>
+            <label class="form-label" for="del-slug">Type <code>{{ p.slug }}</code> to confirm</label>
+            <input id="del-slug" class="form-control mb-3" style="max-width: 240px" autocomplete="off"
+                   [(ngModel)]="deleteTyped">
+            <div class="d-flex gap-2">
+              <button class="btn btn-danger" [disabled]="!canDelete" (click)="deleteProject()">
+                @if (deleting()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Delete {{ p.name }} for good
+              </button>
+              <button class="btn btn-outline-secondary" (click)="cancelDelete()">Cancel</button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+} @else if (!error()) {
+  <div class="text-center my-4"><div class="spinner-border"></div></div>
+}

@@ -4,7 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ProjectService } from '../api/project.service';
 import { UserService } from '../api/user.service';
 
-/** The Admin area: one tab bar over users, language projects and imports. */
+/** The Admin area: users and (global admins) language projects. */
 @Component({
   selector: 'app-admin',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -25,10 +25,6 @@ import { UserService } from '../api/user.service';
               <i class="bi bi-translate me-1"></i>Projects</a>
           </li>
         }
-        <li class="nav-item">
-          <a class="nav-link" routerLink="import" routerLinkActive="active">
-            <i class="bi bi-upload me-1"></i>Import</a>
-        </li>
       </ul>
       <router-outlet />
     </div>

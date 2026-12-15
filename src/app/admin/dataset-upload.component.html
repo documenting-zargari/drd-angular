@@ -1,0 +1,146 @@
+@if (hasData()) {
+  <p>Add <strong>new samples</strong> from a CSV file in the same format as the first upload. Prompts and tags
+    that the project already has are reused; new ones are added. Samples that are already in the project are
+    refused, so this never overwrites existing answers.</p>
+} @else {
+  <p>The project is still empty. Upload one CSV file with all its data: <strong>one row per answer</strong>,
+    i.e. what one speaker (sample) said for one prompt. From it the samples, the list of prompts (master phrases)
+    and the categories are created.</p>
+}
+
+<details class="mb-3">
+  <summary>What the file must look like</summary>
+  <div class="small mt-2">
+    <table class="table table-sm table-bordered w-auto">
+      <thead class="table-light">
+        <tr><th>sample</th><th>lat</th><th>lon</th><th>location</th><th>tag</th><th>phrase_text</th><th>phrase</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>K001</td><td>37.14</td><td>42.68</td><td>Zakho</td><td>lexicon</td><td>sheep</td><td>pez</td></tr>
+        <tr><td>K001</td><td>37.14</td><td>42.68</td><td>Zakho</td><td>pos-pron,verb-past-tr</td><td>I saw them</td><td>min ew dîtin</td></tr>
+      </tbody>
+    </table>
+    <ul class="mb-0">
+      <li><code>sample</code>: the sample's ID (required). Letters, digits, <code>-</code> and <code>_</code>.</li>
+      <li><code>phrase_text</code>: the prompt as asked, usually the English (required). Rows with the same
+        prompt belong to the same master phrase.</li>
+      <li><code>phrase</code>: the answer in the language (required; empty answers are skipped).</li>
+      <li><code>lat</code>, <code>lon</code>: the sample's coordinates in decimal degrees, for the map.</li>
+      <li><code>location</code>: the place name, shown as the sample's name.</li>
+      <li><code>tag</code>: one or more categories, separated by commas. Each tag becomes a category.</li>
+    </ul>
+    <p class="mt-2 mb-0">Comma, semicolon or tab separated; UTF-8 is best. Columns can be in any order.</p>
+  </div>
+</details>
+
+<div class="row g-3 align-items-end">
+  <div class="col-md-6">
+    <label class="form-label" for="ds-file">CSV file</label>
+    <input id="ds-file" class="form-control" type="file" accept=".csv,.tsv,.txt,text/csv" (change)="onFile($event)">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" for="ds-sep">
+      Tag grouping
+      <app-info-tip label="tag grouping">
+        Tags that start with the same word are grouped into one parent category. With <code>-</code>,
+        the tags <code>phon-velar</code> and <code>phon-lateral</code> become <em>phon › velar</em> and
+        <em>phon › lateral</em>. A tag without a shared start (<code>lexicon</code>) stays on the top level.
+        Use another character if your tags use it (e.g. <code>:</code> for <code>Vocab: Food</code>), or leave
+        it empty for no grouping. The preview shows the result; categories can be renamed later.
+      </app-info-tip>
+    </label>
+    <input id="ds-sep" class="form-control" maxlength="3" [(ngModel)]="separator" (ngModelChange)="reset()"
+           placeholder="none">
+  </div>
+  <div class="col-md-3">
+    <div class="form-check mb-2">
+      <input id="ds-visible" class="form-check-input" type="checkbox" [(ngModel)]="visible">
+      <label class="form-check-label" for="ds-visible">
+        Samples visible
+        <app-info-tip label="sample visibility">
+          Visible samples are shown to everyone who can see the project. Hidden ones only to its editors and
+          admins, e.g. until they have been checked.
+        </app-info-tip>
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="mt-3 d-flex gap-2 align-items-center">
+  <button class="btn btn-outline-primary" [disabled]="!file || busy()" (click)="run(true)">
+    @if (busy() && !preview()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+    1. Check file
+  </button>
+  <button class="btn btn-primary" [disabled]="!preview() || busy()" (click)="run(false)">
+    @if (busy() && preview()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+    2. Import
+  </button>
+  @if (!preview() && !done()) { <span class="small text-muted">Checking writes nothing; it shows what the import would create.</span> }
+</div>
+
+@for (e of errors(); track $index) {
+  <div class="alert alert-danger mt-3 mb-0">{{ e }}</div>
+}
+
+@if (done(); as d) {
+  <div class="alert alert-success mt-3">
+    <strong>Imported.</strong> {{ d.stats['samples'] }} samples with {{ d.stats['sample_phrases'] }} answers
+    were added to {{ projectName() || slug() }}.
+    <button class="btn btn-sm btn-success ms-2" (click)="openProject()">Open the project</button>
+  </div>
+}
+
+@if (preview(); as p) {
+  <div class="mt-4 border-top pt-3">
+    <h6>Check result: nothing has been written yet. Review it, then press <em>2. Import</em>.</h6>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      @for (s of stats(p); track s.label) {
+        <div class="border rounded px-3 py-2 text-center">
+          <div class="fs-5 fw-semibold">{{ s.value }}</div>
+          <div class="small text-muted">{{ s.label }}</div>
+        </div>
+      }
+    </div>
+    @if (p.warnings.length) {
+      <div class="alert alert-warning small">
+        <strong>Please check:</strong>
+        <ul class="mb-0">@for (w of p.warnings; track $index) { <li>{{ w }}</li> }</ul>
+      </div>
+    }
+    <div class="row g-3">
+      <div class="col-md-6">
+        <h6>{{ p.mode === 'add' ? 'New categories' : 'Categories' }}</h6>
+        @if (p.categories.length) {
+          <ul class="small">
+            @for (c of p.categories; track $index) {
+              <ng-container *ngTemplateOutlet="node; context: { $implicit: c }" />
+            }
+          </ul>
+        } @else { <p class="small text-muted">None, all tags exist already.</p> }
+      </div>
+      <div class="col-md-6">
+        <h6>New samples ({{ p.samples.length }})</h6>
+        <p class="small">@for (s of p.samples; track s) { <code class="me-1">{{ s }}</code> }</p>
+        @if (p.master_phrases.length) {
+          <h6>New prompts{{ p.stats['master_phrases'] > p.master_phrases.length ? ' (first ' + p.master_phrases.length + ')' : '' }}</h6>
+          <ol class="small">@for (m of p.master_phrases; track $index) { <li>{{ m }}</li> }</ol>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<ng-template #node let-c>
+  <li>
+    @if (c.under) { <span class="text-muted">{{ c.under }} › </span> }
+    {{ c.name }}
+    @if (c.tag && c.tag !== c.name) { <span class="text-muted">({{ c.tag }})</span> }
+    @if (c.children.length) {
+      <ul>
+        @for (child of c.children; track $index) {
+          <ng-container *ngTemplateOutlet="node; context: { $implicit: child }" />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

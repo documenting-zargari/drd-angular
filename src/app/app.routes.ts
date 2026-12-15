@@ -33,9 +33,14 @@ export const routes: Routes = [
         data: { title: 'Projects' },
       },
       {
-        path: 'import',
-        loadComponent: () => import('./admin/dataset-import.component').then(m => m.DatasetImportComponent),
-        data: { title: 'Import' },
+        path: 'projects/new',
+        loadComponent: () => import('./admin/project-new.component').then(m => m.ProjectNewComponent),
+        data: { title: 'New project' },
+      },
+      {
+        path: 'projects/:slug',
+        loadComponent: () => import('./admin/project-edit.component').then(m => m.ProjectEditComponent),
+        data: { title: 'Edit project' },
       },
     ],
   },
