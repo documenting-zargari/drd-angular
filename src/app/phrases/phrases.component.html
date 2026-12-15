@@ -112,14 +112,14 @@
             <div>
               <div class="alert alert-info mb-3" role="alert">
                 <i class="bi bi-info-circle me-2"></i>
-                <strong>Select a sample</strong> to browse phrases, or use <strong>Search Across Samples</strong> to search by Romani text or English translation.
+                <strong>Select a sample</strong> to browse phrases, or use <strong>Search Across Samples</strong> to search by phrase text or translation.
               </div>
               <h5 class="text-secondary mb-3">About the Phrases Module</h5>
               <p class="mb-2">The phrases module provides access to elicited sentences and phrases from the RMS corpus.</p>
               <ul class="mb-0">
                 <li><strong>Audio recordings</strong> are included where available</li>
                 <li>Click the volume icon next to any phrase to hear the pronunciation</li>
-                <li>Data demonstrates grammatical structures and phonetic variations across Romani dialects</li>
+                <li>Data demonstrates grammatical structures and phonetic variations across dialects</li>
                 <li>Content will be linked against transcriptions when available</li>
               </ul>
             </div>
@@ -156,9 +156,9 @@
             </div>
             <div class="col-md-2 d-flex align-items-center">
               <select class="form-select form-select-sm" [ngModel]="vm.field" (ngModelChange)="onFieldChange($event)">
-                <option value="both">Romani &amp; English</option>
-                <option value="romani">Romani only</option>
-                <option value="english">English only</option>
+                <option value="both">Phrase &amp; translation</option>
+                <option value="romani">Phrase only</option>
+                <option value="english">Translation only</option>
               </select>
             </div>
             <div class="col-md-6 d-flex align-items-center justify-content-between">
@@ -279,9 +279,9 @@
                   [ngModel]="(pickedPhrase || vm.phrase_ref) ? 'english' : vm.field"
                   (ngModelChange)="onFieldChange($event)"
                   [disabled]="!!(pickedPhrase || vm.phrase_ref)">
-            <option value="both">Romani &amp; English</option>
-            <option value="romani">Romani only</option>
-            <option value="english">English only</option>
+            <option value="both">Phrase &amp; translation</option>
+            <option value="romani">Phrase only</option>
+            <option value="english">Translation only</option>
           </select>
         </div>
       </div>
@@ -734,7 +734,7 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Romani Phrase Text</label>
+            <label class="form-label">Phrase text</label>
             <textarea class="form-control" rows="3" [(ngModel)]="addPhraseText"></textarea>
           </div>
 

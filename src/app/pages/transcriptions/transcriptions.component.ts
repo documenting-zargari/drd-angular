@@ -58,6 +58,13 @@ interface SearchData {
   done: boolean;
 }
 
+/** Connected speech items and samples a search covers: all samples with items,
+ *  or only the filtered ones (`samples`). */
+export function searchScope(counts: Map<string, number>, samples: string[]): { items: number; samples: number } {
+  const refs = samples.length ? samples.filter(ref => counts.has(ref)) : [...counts.keys()];
+  return { items: refs.reduce((n, ref) => n + (counts.get(ref) ?? 0), 0), samples: refs.length };
+}
+
 @Component({
   selector: 'app-transcriptions',
   standalone: true,
@@ -77,6 +84,15 @@ export class TranscriptionsComponent implements OnInit, OnDestroy {
   private readonly pageTitleService = inject(PageTitleService);
 
   @ViewChild('exportModal') exportModalComponent!: ExportModalComponent;
+
+  /** Connected speech items per (visible) sample, for the total shown before
+   *  a search: {sample_ref: count}. */
+  readonly itemCounts$: Observable<Map<string, number>> = this.dataService.getSamplesWithTranscriptions().pipe(
+    map((rows: { sample_ref: string; transcription_count: number }[]) =>
+      new Map(rows.map(r => [r.sample_ref, r.transcription_count] as [string, number]))),
+    catchError(() => of(new Map<string, number>())),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   /** URL-derived view state. Source of truth for this component. */
   readonly vm$: Observable<TranscriptionViewState> = this.urlState.selectMany<TranscriptionViewState>({
@@ -254,6 +270,8 @@ export class TranscriptionsComponent implements OnInit, OnDestroy {
   private latestBrowseItems: BrowseTranscription[] = [];
 
   private readonly subs: Subscription[] = [];
+
+  readonly searchScope = searchScope;
 
   ngOnInit(): void {
     // If the URL arrived here with no `sample` (e.g. via a plain routerLink

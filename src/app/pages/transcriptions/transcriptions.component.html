@@ -187,9 +187,9 @@
           <select class="form-select form-select-sm" style="width: auto;"
                   [ngModel]="vm.field"
                   (ngModelChange)="onCrossSearchFieldChange($event)">
-            <option value="both">Romani &amp; English</option>
-            <option value="romani">Romani only</option>
-            <option value="english">English only</option>
+            <option value="both">Phrase &amp; translation</option>
+            <option value="romani">Phrase only</option>
+            <option value="english">Translation only</option>
           </select>
         </div>
       </div>
@@ -206,7 +206,13 @@
           <button class="btn-close ms-2" style="font-size: 0.45rem;"
                   (click)="removeSearchSample({ sample_ref: ref })"></button>
         </span>
-        <small *ngIf="vm.samples.length === 0" class="text-muted">Searching all samples</small>
+        <small *ngIf="(itemCounts$ | async) as counts" class="text-muted">
+          <ng-container *ngIf="searchScope(counts, vm.samples) as scope">
+            {{ vm.samples.length === 0 ? 'Searching all' : 'Searching' }}
+            {{ scope.items | number }} connected speech {{ scope.items === 1 ? 'item' : 'items' }}
+            in {{ scope.samples }} {{ scope.samples === 1 ? 'sample' : 'samples' }}
+          </ng-container>
+        </small>
       </div>
 
       <!-- Loading -->
@@ -388,7 +394,7 @@
           <input type="number" class="form-control" [(ngModel)]="transcriptionEditData.segment_no">
         </div>
         <div class="mb-3">
-          <label class="form-label">Transcription (Romani)</label>
+          <label class="form-label">Transcription</label>
           <textarea class="form-control" rows="3" [(ngModel)]="transcriptionEditData.transcription"></textarea>
         </div>
         <div class="mb-3">
@@ -462,7 +468,7 @@
           </div>
         </div>
         <div class="mb-3">
-          <label class="form-label">Transcription (Romani)</label>
+          <label class="form-label">Transcription</label>
           <textarea class="form-control" rows="3" [(ngModel)]="newTranscriptionData.transcription"></textarea>
         </div>
         <div class="mb-3">
