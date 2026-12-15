@@ -2,9 +2,10 @@ import { Component, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { DatasetImportResult, ProjectService } from '../api/project.service';
+import { DatasetImportResult, ProblemGroup, ProjectService } from '../api/project.service';
 import { InfoTipComponent } from '../shared/info-tip/info-tip.component';
 import { apiError } from './api-error';
+import { ProblemListComponent } from './problem-list.component';
 
 const STAT_LABELS: Record<string, string> = {
   samples: 'New samples',
@@ -23,7 +24,7 @@ const STAT_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'app-dataset-upload',
-  imports: [FormsModule, NgTemplateOutlet, InfoTipComponent],
+  imports: [FormsModule, NgTemplateOutlet, InfoTipComponent, ProblemListComponent],
   templateUrl: './dataset-upload.component.html',
 })
 export class DatasetUploadComponent {
@@ -38,7 +39,9 @@ export class DatasetUploadComponent {
   separator = '-';
   visible = true;
   readonly busy = signal(false);
-  readonly errors = signal<string[]>([]);
+  readonly errors = signal<ProblemGroup[]>([]);
+  /** Warnings that came with errors (the file wasn't checked further). */
+  readonly errorWarnings = signal<ProblemGroup[]>([]);
   readonly preview = signal<DatasetImportResult | null>(null);
   readonly done = signal<DatasetImportResult | null>(null);
 
@@ -51,12 +54,14 @@ export class DatasetUploadComponent {
     this.preview.set(null);
     this.done.set(null);
     this.errors.set([]);
+    this.errorWarnings.set([]);
   }
 
   run(dryRun: boolean): void {
     if (!this.file) return;
     this.busy.set(true);
     this.errors.set([]);
+    this.errorWarnings.set([]);
     this.service.importDataset(this.slug(), this.file, { dryRun, separator: this.separator, visible: this.visible })
       .subscribe({
         next: result => {
@@ -72,7 +77,11 @@ export class DatasetUploadComponent {
         error: err => {
           this.busy.set(false);
           this.preview.set(null);
-          this.errors.set(err?.error?.errors ?? [apiError(err)]);
+          const body = err?.error;
+          this.errors.set(Array.isArray(body?.errors) && body.errors.length
+            ? body.errors
+            : [{ code: 'request', message: apiError(err), count: 1, items: [], more: 0 }]);
+          this.errorWarnings.set(body?.warnings ?? []);
         },
       });
   }
@@ -81,6 +90,10 @@ export class DatasetUploadComponent {
     return Object.keys(STAT_LABELS)
       .filter(k => k in result.stats && (k !== 'matched_master_phrases' || result.mode === 'add'))
       .map(k => ({ label: STAT_LABELS[k], value: result.stats[k] }));
+  }
+
+  rowsWithErrors(): number {
+    return this.errors().reduce((n, g) => n + g.count, 0);
   }
 
   openProject(): void {

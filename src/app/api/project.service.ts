@@ -24,18 +24,27 @@ export interface CategoryOutline {
   children: CategoryOutline[];
 }
 
+/** One kind of problem in an uploaded file, with the rows where it occurs
+ *  (row = spreadsheet row number, header = 1); `more` rows aren't listed. */
+export interface ProblemGroup {
+  code: string;
+  message: string;
+  count: number;
+  items: { row: number | null; column: string | null; value: string | null; note: string | null }[];
+  more: number;
+}
+
 /** Answer of POST /projects/<slug>/import-dataset/ (preview or result). */
 export interface DatasetImportResult {
   dry_run: boolean;
   /** 'initial': the project's first data; 'add': new samples for a project that has data. */
   mode: 'initial' | 'add';
   stats: Record<string, number>;
-  warnings: string[];
+  warnings: ProblemGroup[];
   categories: CategoryOutline[];
   samples: string[];
   master_phrases: string[];
   batch_id?: string;
-  errors?: string[];
 }
 
 /** GET /projects/<slug>/summary/ */

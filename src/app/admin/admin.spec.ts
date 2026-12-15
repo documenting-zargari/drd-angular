@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { of, throwError } from 'rxjs';
 
 import { ProjectService } from '../api/project.service';
 import { UserService } from '../api/user.service';
 import { routes } from '../app.routes';
 import { commonTestProviders } from '../testing/test-providers';
 import { slugify } from './project-details-form.component';
+import { DatasetUploadComponent } from './dataset-upload.component';
 import { ProjectEditComponent } from './project-edit.component';
 
 describe('slugify', () => {
@@ -83,6 +84,7 @@ describe('ProjectEditComponent delete safeguards', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug }), queryParamMap: convertToParamMap({}) } } },
       ],
     });
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const fixture = TestBed.createComponent(ProjectEditComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -120,5 +122,50 @@ describe('ProjectEditComponent delete safeguards', () => {
 
   it('never offers delete for Romani', async () => {
     expect(text((await setup('rlb')).fixture)).not.toContain('Delete this project');
+  });
+});
+
+describe('DatasetUploadComponent problem display', () => {
+  const group = (code: string, message: string, rows: number[], more = 0) => ({
+    code, message, count: rows.length + more, more,
+    items: rows.map(row => ({ row, column: 'lat', value: 'abc', note: 'not a number' })),
+  });
+
+  async function upload(response: any) {
+    const service = {
+      importDataset: jasmine.createSpy('importDataset').and.returnValue(throwError(() => ({ status: 400, error: response }))),
+      switchTo: () => {},
+    };
+    TestBed.configureTestingModule({
+      imports: [DatasetUploadComponent],
+      providers: [...commonTestProviders(), { provide: ProjectService, useValue: service }],
+    });
+    const fixture = TestBed.createComponent(DatasetUploadComponent);
+    fixture.componentRef.setInput('slug', 'kurdish');
+    fixture.componentInstance.file = new File(['x'], 'k.csv');
+    fixture.componentInstance.run(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('lists each error with row, column and value, and says how many more', async () => {
+    const el = await upload({
+      errors: [group('coord_number', "The coordinate isn't a decimal number.", [5, 9], 30)],
+      warnings: [group('answer_empty', 'These rows have no answer.', [12])],
+    });
+    expect(el.textContent).toContain("can't be imported yet");
+    expect(el.textContent).toContain("The coordinate isn't a decimal number.");
+    const firstRow = el.querySelector('.alert-danger tbody tr')!;
+    expect(Array.from(firstRow.querySelectorAll('td')).map(td => td.textContent!.trim()))
+      .toEqual(['5', 'lat', 'abc', 'not a number']);
+    expect(el.textContent).toContain('and 30 more rows');
+    // Warnings are shown too, so everything can be fixed in one pass.
+    expect(el.querySelector('.alert-warning')?.textContent).toContain('These rows have no answer.');
+  });
+
+  it('shows a plain message for other failures', async () => {
+    const el = await upload({ error: 'Project admin access required' });
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('Project admin access required');
   });
 });

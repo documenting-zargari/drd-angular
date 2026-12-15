@@ -78,8 +78,20 @@
   @if (!preview() && !done()) { <span class="small text-muted">Checking writes nothing; it shows what the import would create.</span> }
 </div>
 
-@for (e of errors(); track $index) {
-  <div class="alert alert-danger mt-3 mb-0">{{ e }}</div>
+@if (errors().length) {
+  <div class="mt-3">
+    <h6 class="text-danger">
+      The file can't be imported yet. Please correct
+      {{ rowsWithErrors() === 1 ? 'this problem' : 'these problems' }} in the spreadsheet, save it as CSV again
+      and check it once more.
+    </h6>
+    <p class="small text-muted mb-2">Row numbers are as in the spreadsheet: the header is row 1, the first data row is row 2.</p>
+    <app-problem-list [groups]="errors()" severity="error" />
+    @if (errorWarnings().length) {
+      <p class="small mt-3 mb-1">Also worth checking (these don't block the import):</p>
+      <app-problem-list [groups]="errorWarnings()" severity="warning" />
+    }
+  </div>
 }
 
 @if (done(); as d) {
@@ -102,10 +114,8 @@
       }
     </div>
     @if (p.warnings.length) {
-      <div class="alert alert-warning small">
-        <strong>Please check:</strong>
-        <ul class="mb-0">@for (w of p.warnings; track $index) { <li>{{ w }}</li> }</ul>
-      </div>
+      <p class="small mb-1"><strong>Please check</strong> (these don't block the import; row numbers as in the spreadsheet):</p>
+      <app-problem-list [groups]="p.warnings" severity="warning" />
     }
     <div class="row g-3">
       <div class="col-md-6">
