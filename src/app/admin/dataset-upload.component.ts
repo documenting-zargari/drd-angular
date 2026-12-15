@@ -9,17 +9,17 @@ import { ProblemListComponent } from './problem-list.component';
 
 const STAT_LABELS: Record<string, string> = {
   samples: 'New samples',
-  sample_phrases: 'Answers',
-  master_phrases: 'New prompts',
-  matched_master_phrases: 'Known prompts',
+  sample_phrases: 'Phrases',
+  master_phrases: 'New master phrases',
+  matched_master_phrases: 'Known master phrases',
   categories: 'New categories',
-  skipped_empty: 'Empty answers skipped',
+  skipped_empty: 'Empty phrases skipped',
   rows: 'Rows in file',
 };
 
 /**
  * Upload samples from one CSV into a project: preview first, then import.
- * The first upload creates the project's prompts and categories too; later
+ * The first upload creates the project's master phrases and categories too; later
  * uploads add new samples and reuse what exists.
  */
 @Component({

@@ -21,7 +21,6 @@ import { ProjectService } from '../api/project.service';
           <tr>
             <td>
               {{ p.name }}
-              @if (p.slug === service.slug) { <span class="badge text-bg-secondary ms-1">showing</span> }
             </td>
             <td><code>{{ p.slug }}</code></td>
             <td>{{ p.glottocode }}</td>
@@ -30,7 +29,9 @@ import { ProjectService } from '../api/project.service';
               @else { <span class="badge text-bg-light border">Members only</span> }
             </td>
             <td class="text-end text-nowrap">
-              @if (p.slug !== service.slug) {
+              @if (p.slug === service.slug) {
+                <span class="text-muted small me-2" title="This is the project you are browsing">Currently open</span>
+              } @else {
                 <button class="btn btn-sm btn-outline-primary me-1" (click)="service.switchTo(p.slug)">Open</button>
               }
               <a class="btn btn-sm btn-outline-secondary" [routerLink]="p.slug">

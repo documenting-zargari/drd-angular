@@ -1,33 +1,46 @@
 @if (hasData()) {
-  <p>Add <strong>new samples</strong> from a CSV file in the same format as the first upload. Prompts and tags
-    that the project already has are reused; new ones are added. Samples that are already in the project are
-    refused, so this never overwrites existing answers.</p>
+  <p>Add <strong>new samples</strong> from a CSV file in the same format as the first upload. Master phrases the
+    project already has are recognised by their exact text, or by their number if the file has a
+    <code>phrase_ref</code> column; tags by their name. New master phrases and tags are added. Samples that are already
+    in the project are refused, so existing phrases are never overwritten.</p>
 } @else {
-  <p>The project is still empty. Upload one CSV file with all its data: <strong>one row per answer</strong>,
-    i.e. what one speaker (sample) said for one prompt. From it the samples, the list of prompts (master phrases)
-    and the categories are created.</p>
+  <p>The project is still empty. Upload one CSV file with all of its data, <strong>one row per phrase</strong>: the
+    phrase recorded in one sample for one master phrase (the item that was asked, e.g. the English sentence). The
+    samples, the master phrases and the categories are created from it.</p>
 }
+<p>The file must be <strong>consistent</strong>: all rows of a sample have the same coordinates and location, and a
+  master phrase is written exactly the same wherever it occurs, because rows with the same phrase text (or the same
+  number) are counted as phrases of the same master phrase.</p>
+<p>Master phrases are <strong>numbered automatically</strong> (1, 2, 3 … in the order they first appear; later uploads
+  continue after the highest number), unless the file has the optional <code>phrase_ref</code> column with your own
+  numbers, e.g. the questionnaire item numbers. Numbers can't be changed after the import.</p>
 
 <details class="mb-3">
   <summary>What the file must look like</summary>
   <div class="small mt-2">
     <table class="table table-sm table-bordered w-auto">
       <thead class="table-light">
-        <tr><th>sample</th><th>lat</th><th>lon</th><th>location</th><th>tag</th><th>phrase_text</th><th>phrase</th></tr>
+        <tr><th>sample</th><th>lat</th><th>lon</th><th>location</th><th>tag</th><th>phrase_ref <span class="fw-normal">(optional)</span></th><th>phrase_text</th><th>phrase</th></tr>
       </thead>
       <tbody>
-        <tr><td>K001</td><td>37.14</td><td>42.68</td><td>Zakho</td><td>lexicon</td><td>sheep</td><td>pez</td></tr>
-        <tr><td>K001</td><td>37.14</td><td>42.68</td><td>Zakho</td><td>pos-pron,verb-past-tr</td><td>I saw them</td><td>min ew dîtin</td></tr>
+        <tr><td>K001</td><td>37.14</td><td>42.68</td><td>Zakho</td><td>lexicon</td><td>12</td><td>sheep</td><td>pez</td></tr>
+        <tr><td>K001</td><td>37.14</td><td>42.68</td><td>Zakho</td><td>pos-pron,verb-past-tr</td><td>57</td><td>I saw them</td><td>min ew dîtin</td></tr>
       </tbody>
     </table>
     <ul class="mb-0">
       <li><code>sample</code>: the sample's ID (required). Letters, digits, <code>-</code> and <code>_</code>.</li>
-      <li><code>phrase_text</code>: the prompt as asked, usually the English (required). Rows with the same
-        prompt belong to the same master phrase.</li>
-      <li><code>phrase</code>: the answer in the language (required; empty answers are skipped).</li>
+      <li><code>phrase_text</code>: the master phrase as asked, usually the English (required). Rows with exactly the
+        same text belong to the same master phrase (unless <code>phrase_ref</code> numbers them).</li>
+      <li><code>phrase</code>: the phrase as recorded in the sample, in the language (required; empty ones are skipped).</li>
       <li><code>lat</code>, <code>lon</code>: the sample's coordinates in decimal degrees, for the map.</li>
       <li><code>location</code>: the place name, shown as the sample's name.</li>
       <li><code>tag</code>: one or more categories, separated by commas. Each tag becomes a category.</li>
+      <li><code>phrase_ref</code> (optional): the master phrase's own number, e.g. the questionnaire item number
+        (<code>12</code>, <code>12a</code>, <code>3.4</code>). If the column is there, every row needs one, and a number
+        must always stand for the same master phrase; two items with the same text can have different numbers.
+        <strong>Without the column</strong>, the master phrases are numbered automatically, 1, 2, 3 … in the order they first
+        appear. Either way, numbers can't be changed after the import, because phrases, translations and audio files
+        refer to them.</li>
     </ul>
     <p class="mt-2 mb-0">Comma, semicolon or tab separated; UTF-8 is best. Columns can be in any order.</p>
   </div>
@@ -38,30 +51,35 @@
     <label class="form-label" for="ds-file">CSV file</label>
     <input id="ds-file" class="form-control" type="file" accept=".csv,.tsv,.txt,text/csv" (change)="onFile($event)">
   </div>
-  <div class="col-md-3">
+  <div class="col-md-6">
     <label class="form-label" for="ds-sep">
-      Tag grouping
-      <app-info-tip label="tag grouping">
-        Tags that start with the same word are grouped into one parent category. With <code>-</code>,
-        the tags <code>phon-velar</code> and <code>phon-lateral</code> become <em>phon › velar</em> and
-        <em>phon › lateral</em>. A tag without a shared start (<code>lexicon</code>) stays on the top level.
-        Use another character if your tags use it (e.g. <code>:</code> for <code>Vocab: Food</code>), or leave
-        it empty for no grouping. The preview shows the result; categories can be renamed later.
+      Tag group separator
+      <app-info-tip label="the tag group separator">
+        The character that separates a group name from the rest of a tag. Tags that start with the same group
+        name are put under one parent category. With <code>-</code>, the tags <code>phon-velar</code> and
+        <code>phon-lateral</code> become <em>phon › velar</em> and <em>phon › lateral</em>. A tag without a shared
+        start (<code>lexicon</code>) stays on the top level. Use the character your tags use (e.g. <code>:</code>
+        for <code>Vocab: Food</code>), or leave it empty for no grouping. The check shows the result; categories
+        can be renamed later.
       </app-info-tip>
     </label>
-    <input id="ds-sep" class="form-control" maxlength="3" [(ngModel)]="separator" (ngModelChange)="reset()"
-           placeholder="none">
+    <input id="ds-sep" class="form-control" style="max-width: 6rem" maxlength="3" [(ngModel)]="separator"
+           (ngModelChange)="reset()" placeholder="none">
   </div>
-  <div class="col-md-3">
-    <div class="form-check mb-2">
+  <div class="col-12">
+    <div class="form-check">
       <input id="ds-visible" class="form-check-input" type="checkbox" [(ngModel)]="visible">
       <label class="form-check-label" for="ds-visible">
-        Samples visible
+        Show the new samples to all users right away
         <app-info-tip label="sample visibility">
-          Visible samples are shown to everyone who can see the project. Hidden ones only to its editors and
-          admins, e.g. until they have been checked.
+          This applies to all samples in this upload; the file itself has no visibility column.
+          <strong>Ticked:</strong> the samples are shown to everyone who can see the project.
+          <strong>Not ticked:</strong> only the project's editors and admins see them, e.g. until they have been
+          checked. Either way, you can change it later for each sample on its page (Edit › Visible).
         </app-info-tip>
       </label>
+      <div class="form-text">Otherwise only editors and admins see them until you make them visible on each
+        sample's page.</div>
     </div>
   </div>
 </div>
@@ -96,7 +114,7 @@
 
 @if (done(); as d) {
   <div class="alert alert-success mt-3">
-    <strong>Imported.</strong> {{ d.stats['samples'] }} samples with {{ d.stats['sample_phrases'] }} answers
+    <strong>Imported.</strong> {{ d.stats['samples'] }} samples with {{ d.stats['sample_phrases'] }} phrases
     were added to {{ projectName() || slug() }}.
     <button class="btn btn-sm btn-success ms-2" (click)="openProject()">Open the project</button>
   </div>
@@ -132,7 +150,7 @@
         <h6>New samples ({{ p.samples.length }})</h6>
         <p class="small">@for (s of p.samples; track s) { <code class="me-1">{{ s }}</code> }</p>
         @if (p.master_phrases.length) {
-          <h6>New prompts{{ p.stats['master_phrases'] > p.master_phrases.length ? ' (first ' + p.master_phrases.length + ')' : '' }}</h6>
+          <h6>New master phrases{{ p.stats['master_phrases'] > p.master_phrases.length ? ' (first ' + p.master_phrases.length + ')' : '' }}</h6>
           <ol class="small">@for (m of p.master_phrases; track $index) { <li>{{ m }}</li> }</ol>
         }
       </div>

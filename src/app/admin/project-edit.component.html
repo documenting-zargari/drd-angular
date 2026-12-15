@@ -28,8 +28,8 @@
         <h5 class="card-title">Data</h5>
         @if (summary(); as s) {
           <p class="small text-muted">
-            Now: {{ s.counts['Samples'] }} samples · {{ s.counts['SamplePhrases'] }} answers ·
-            {{ s.counts['MasterPhrases'] }} prompts · {{ s.counts['Categories'] }} categories
+            Now: {{ s.counts['Samples'] }} samples · {{ s.counts['SamplePhrases'] }} phrases ·
+            {{ s.counts['MasterPhrases'] }} master phrases · {{ s.counts['Categories'] }} categories
           </p>
         }
         @if (isRomani) {
@@ -65,8 +65,8 @@
                 <strong>This permanently deletes {{ p.name }}</strong> and its whole database:</p>
               @if (summary(); as s) {
                 <ul class="mb-2">
-                  <li>{{ s.counts['Samples'] }} samples with {{ s.counts['SamplePhrases'] }} answers</li>
-                  <li>{{ s.counts['MasterPhrases'] }} prompts and {{ s.counts['Categories'] }} categories</li>
+                  <li>{{ s.counts['Samples'] }} samples with {{ s.counts['SamplePhrases'] }} phrases</li>
+                  <li>{{ s.counts['MasterPhrases'] }} master phrases and {{ s.counts['Categories'] }} categories</li>
                   <li>
                     @if (s.users.length) { the project roles of {{ s.users.length }} user(s): {{ s.users.join(', ') }} }
                     @else { no user has a role on it }
