@@ -36,7 +36,9 @@
       <li><code>location</code>: the place name, shown as the sample's name.</li>
       <li><code>country_code</code> (optional): the sample's country as a two-letter ISO code (<code>IQ</code>,
         <code>SY</code>, <code>PS</code>), shown with its flag and used by the country filter.</li>
-      <li><code>tag</code>: one or more categories, separated by commas. Each tag becomes a category.</li>
+      <li><code>tag</code>: one or more categories, separated by commas. Each tag becomes a category, grouped by
+        the tag group separator into as many levels as the tag has (<code>SR-LOC-V-C</code> →
+        <em>SR › LOC › V › C</em>).</li>
       <li><code>phrase_ref</code> (optional): the master phrase's own number, e.g. the questionnaire item number
         (<code>12</code>, <code>12a</code>, <code>3.4</code>). If the column is there, every row needs one, and a number
         must always stand for the same master phrase; two items with the same text can have different numbers.
@@ -57,10 +59,11 @@
     <label class="form-label" for="ds-sep">
       Tag group separator
       <app-info-tip label="the tag group separator">
-        The character that separates a group name from the rest of a tag. Tags that start with the same group
-        name are put under one parent category. With <code>-</code>, the tags <code>phon-velar</code> and
-        <code>phon-lateral</code> become <em>phon › velar</em> and <em>phon › lateral</em>. A tag without a shared
-        start (<code>lexicon</code>) stays on the top level. Use the character your tags use (e.g. <code>:</code>
+        The character(s) that separate the levels of a tag. Tags that start the same way are put under one parent
+        category, at every level. With <code>-</code>, the tags <code>phon-velar</code> and <code>phon-lateral</code>
+        become <em>phon › velar</em> and <em>phon › lateral</em>, and <code>SR-LOC-V-C</code> next to
+        <code>SR-LOC-V-S</code> becomes <em>SR › LOC › V › C</em> and <em>… › S</em>. A start that only one tag has
+        isn't a group: <code>pos-pron</code> alone stays whole. Use what your tags use (e.g. <code>:&nbsp;</code>
         for <code>Vocab: Food</code>), or leave it empty for no grouping. The check shows the result; categories
         can be renamed later.
       </app-info-tip>
