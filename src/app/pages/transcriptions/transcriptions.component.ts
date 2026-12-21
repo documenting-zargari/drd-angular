@@ -1,4 +1,3 @@
-import { environment } from '../../../environments/environment';
 import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +11,7 @@ import { categoryLabel } from '../../shared/category-labels';
 import { DataService } from '../../api/data.service';
 import { ExportService, ExportFormat } from '../../api/export.service';
 import { SearchStateService } from '../../api/search-state.service';
+import { AudioFileControlComponent } from '../../shared/audio-file-control/audio-file-control.component';
 import { AudioService } from '../../api/audio.service';
 import { UrlStateService } from '../../api/url-state.service';
 import { UserService } from '../../api/user.service';
@@ -68,7 +68,7 @@ export function searchScope(counts: Map<string, number>, samples: string[]): { i
 @Component({
   selector: 'app-transcriptions',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, SampleSelectionComponent, ExportModalComponent, PaginationComponent, HierarchyPickerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, SampleSelectionComponent, ExportModalComponent, PaginationComponent, HierarchyPickerComponent, AudioFileControlComponent],
   templateUrl: './transcriptions.component.html',
   styleUrls: ['./transcriptions.component.scss']
 })
@@ -287,6 +287,7 @@ export class TranscriptionsComponent implements OnInit, OnDestroy {
 
     this.subs.push(this.vm$.subscribe(vm => {
       this.latestVm = vm;
+      this.loadAudioFiles(vm.mode === 'browse' ? vm.sample : null);
       if (vm.mode === 'search' && vm.q !== this.crossSearchInput) {
         this.crossSearchInput = vm.q;
       } else if (vm.mode === 'browse') {
@@ -444,12 +445,45 @@ export class TranscriptionsComponent implements OnInit, OnDestroy {
 
   segmentAudioUrl(transcription: any): string {
     const sample = transcription.sample ?? this.latestVm?.sample;
-    return `${environment.audioUrl}/${sample}/${sample}_SEG_${transcription.segment_no}.mp3`;
+    return this.audioService.fileUrl(sample, 'segment', transcription.segment_no);
   }
 
   fullTranscriptionAudioUrl(): string {
     const sample = this.latestVm?.sample;
-    return `${environment.audioUrl}/${sample}/${sample}_TRANS.mp3`;
+    return this.audioService.fileUrl(sample ?? '', 'transcription');
+  }
+
+  // --- Audio upload (editors) ---
+  //
+  // Segments and the whole recording carry no has_recording flag, so which
+  // files exist comes from the server's listing of the sample's folder,
+  // loaded once per browsed sample for editors only.
+
+  /** MP3 file names of the browsed sample, or null until loaded. */
+  audioFiles: Set<string> | null = null;
+  private audioFilesSample: string | null = null;
+
+  private loadAudioFiles(sample: string | null): void {
+    if (sample === this.audioFilesSample) return;
+    this.audioFilesSample = sample;
+    this.audioFiles = null;
+    if (!sample || !this.userService.canEditSample(sample)) return;
+    this.audioService.listFiles(sample).subscribe({
+      next: ({ files }) => { if (this.audioFilesSample === sample) this.audioFiles = new Set(files); },
+      error: () => { if (this.audioFilesSample === sample) this.audioFiles = new Set(); },
+    });
+  }
+
+  hasAudioFile(sample: string, kind: 'segment' | 'transcription', segmentNo?: number): boolean {
+    const name = kind === 'segment' ? `${sample}_SEG_${segmentNo}.mp3` : `${sample}_TRANS.mp3`;
+    return !!this.audioFiles?.has(name);
+  }
+
+  onAudioChanged(sample: string, kind: 'segment' | 'transcription', exists: boolean, segmentNo?: number): void {
+    if (!this.audioFiles) return;
+    const name = kind === 'segment' ? `${sample}_SEG_${segmentNo}.mp3` : `${sample}_TRANS.mp3`;
+    if (exists) this.audioFiles.add(name); else this.audioFiles.delete(name);
+    if (kind === 'transcription' && exists) this.playAllErrorMessage = '';
   }
 
   playAudio(transcription: any): void {

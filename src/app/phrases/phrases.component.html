@@ -471,6 +471,13 @@
           <div class="form-text mb-0">Translation: {{ editingPhrase?.english }}</div>
         </div>
 
+        <div class="mb-3" *ngIf="editingPhrase">
+          <label class="form-label d-block">Audio recording</label>
+          <app-audio-file-control [sample]="editingPhrase.sample" kind="phrase" [ref]="editingPhrase.phrase_ref"
+                                  [hasRecording]="!!editingPhrase.has_recording"
+                                  (changed)="onPhraseAudioChanged($event)"></app-audio-file-control>
+        </div>
+
         <hr>
         <div class="mb-3">
           <label class="form-label">Linked Research Questions</label>

@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { DataService } from '../../api/data.service';
 import { AudioService } from '../../api/audio.service';
-import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-phrase-transcription-modal',
@@ -92,7 +91,7 @@ export class PhraseTranscriptionModalComponent implements OnChanges, AfterViewIn
   }
 
   playAudio(phrase: any): void {
-    const audioUrl = `${environment.audioUrl}/${phrase.sample}/${phrase.sample}_${phrase.phrase_ref}.mp3`;
+    const audioUrl = this.audioService.fileUrl(phrase.sample, 'phrase', phrase.phrase_ref);
     this.audioService.play(audioUrl).catch((error: any) => {
       console.error('Error playing audio:', error);
     });
@@ -103,7 +102,7 @@ export class PhraseTranscriptionModalComponent implements OnChanges, AfterViewIn
       console.error('Missing sample or segment_no for transcription audio');
       return;
     }
-    const audioUrl = `${environment.audioUrl}/${transcription.sample}/${transcription.sample}_SEG_${transcription.segment_no}.mp3`;
+    const audioUrl = this.audioService.fileUrl(transcription.sample, 'segment', transcription.segment_no);
     this.audioService.play(audioUrl).catch((error: any) => {
       console.error('Error playing transcription audio:', error);
     });

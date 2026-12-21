@@ -110,6 +110,10 @@
                   <span class="text-primary fw-medium" *ngIf="!playAllErrorMessage && isPlayingAll">Playing entire connected speech extract...</span>
                   <span class="text-danger" *ngIf="playAllErrorMessage">{{ playAllErrorMessage }}</span>
                 </div>
+                <app-audio-file-control *ngIf="vm.sample && audioFiles && canAddTranscriptionForSample(vm.sample)"
+                                        class="ms-3" [sample]="vm.sample" kind="transcription"
+                                        [hasRecording]="hasAudioFile(vm.sample, 'transcription')"
+                                        (changed)="onAudioChanged(vm.sample, 'transcription', $event)"></app-audio-file-control>
               </div>
               <div class="text-muted small" *ngIf="isPlayingAll">
                 {{ bv.filteredCount }} connected speech item{{ bv.filteredCount !== 1 ? 's' : '' }}
@@ -392,6 +396,13 @@
         <div class="mb-3">
           <label class="form-label">Segment No.</label>
           <input type="number" class="form-control" [(ngModel)]="transcriptionEditData.segment_no">
+        </div>
+        <div class="mb-3" *ngIf="editingTranscription && audioFiles">
+          <label class="form-label d-block">Segment audio</label>
+          <app-audio-file-control [sample]="editingTranscription.sample" kind="segment"
+                                  [ref]="editingTranscription.segment_no"
+                                  [hasRecording]="hasAudioFile(editingTranscription.sample, 'segment', editingTranscription.segment_no)"
+                                  (changed)="onAudioChanged(editingTranscription.sample, 'segment', $event, editingTranscription.segment_no)"></app-audio-file-control>
         </div>
         <div class="mb-3">
           <label class="form-label">Transcription</label>

@@ -1,4 +1,3 @@
-import { environment } from '../../environments/environment';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +8,7 @@ import { RouterModule } from '@angular/router';
 import { SearchStateService } from '../api/search-state.service';
 import { UserService } from '../api/user.service';
 import { AudioService } from '../api/audio.service';
+import { AudioFileControlComponent } from '../shared/audio-file-control/audio-file-control.component';
 import { UrlStateService } from '../api/url-state.service';
 import { PageTitleService } from '../api/page-title.service';
 import { SampleSelectionComponent } from '../shared/sample-selection/sample-selection.component';
@@ -73,7 +73,7 @@ interface SearchData {
 
 @Component({
   selector: 'app-phrases',
-  imports: [CommonModule, FormsModule, RouterModule, SampleSelectionComponent, SampleFilterBarComponent, PaginationComponent, ExportModalComponent, PhrasePickerComponent, HierarchyPickerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, SampleSelectionComponent, SampleFilterBarComponent, PaginationComponent, ExportModalComponent, PhrasePickerComponent, HierarchyPickerComponent, AudioFileControlComponent],
   templateUrl: './phrases.component.html',
   styleUrl: './phrases.component.scss'
 })
@@ -608,7 +608,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
   // --- Audio ---
 
   phraseAudioUrl(phrase: any): string {
-    return `${environment.audioUrl}/${phrase.sample}/${phrase.sample}_${phrase.phrase_ref}.mp3`;
+    return this.audioService.fileUrl(phrase.sample, 'phrase', phrase.phrase_ref);
   }
 
   playAudio(phrase: any): void {
@@ -674,6 +674,12 @@ export class PhrasesComponent implements OnInit, OnDestroy {
    *  question_overrides (see requestExcludeQuestion/openAddExceptionPicker). */
   canEditMasterPhrase(): boolean {
     return this.userService.isGlobalAdmin();
+  }
+
+  /** The edit modal's audio control uploaded or deleted the recording:
+   *  update the row it was opened from (same object) so its play button follows. */
+  onPhraseAudioChanged(exists: boolean): void {
+    if (this.editingPhrase) this.editingPhrase.has_recording = exists;
   }
 
   // --- Sample-phrase edit (phrase text + rare RQ exceptions) ---
