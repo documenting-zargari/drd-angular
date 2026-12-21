@@ -66,9 +66,9 @@
             <td>Country</td>
             <td class="ps-3">{{ countryInfo.name }} {{ countryInfo.flag }}</td>
         </tr>
-        <tr *ngIf="sample.latitude">
+        <tr *ngIf="sample.coordinates?.latitude && sample.coordinates?.longitude != null">
             <td>Coordinates</td>
-            <td class="ps-3">{{ sample.latitude }}, {{ sample.longitude }}</td>
+            <td class="ps-3">{{ sample.coordinates.latitude }}, {{ sample.coordinates.longitude }}</td>
         </tr>
         <tr *ngIf="sample.migrant === 'Yes'">
             <td>Migrant</td>

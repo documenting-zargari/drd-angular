@@ -83,6 +83,42 @@ describe('SampleDetailComponent', () => {
     });
   });
 
+  // Regression test: the Coordinates row read a flat sample.latitude, but the
+  // server (and the dataset importer) only ever send the nested
+  // coordinates: {latitude, longitude}, so the row never rendered for any
+  // sample (noticed 2026-12-19 after the Arabic import to beta).
+  describe('Coordinates row', () => {
+    const rowText = () => Array.from(fixture.nativeElement.querySelectorAll('tr') as NodeListOf<HTMLElement>)
+      .map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent!.trim()).join(' '))
+      .find(t => t.startsWith('Coordinates'));
+
+    it('shows the nested coordinates', () => {
+      component.sample = { sample_ref: 'AR-001', country_code: 'EG', coordinates: { latitude: 30.04, longitude: 31.24 } };
+      fixture.detectChanges();
+      expect(rowText()).toBe('Coordinates 30.04, 31.24');
+    });
+
+    // Latitude 0 (the equator) is a placeholder in this data, so the row is
+    // hidden. Longitude 0 (Greenwich: England, France, Spain, Algeria) is real.
+    it('is hidden when the latitude is 0', () => {
+      component.sample = { sample_ref: 'X-001', coordinates: { latitude: 0, longitude: 9.5 } };
+      fixture.detectChanges();
+      expect(rowText()).toBeUndefined();
+    });
+
+    it('shows a longitude of 0', () => {
+      component.sample = { sample_ref: 'X-003', coordinates: { latitude: 51.48, longitude: 0 } };
+      fixture.detectChanges();
+      expect(rowText()).toBe('Coordinates 51.48, 0');
+    });
+
+    it('is hidden when the sample has no coordinates', () => {
+      component.sample = { sample_ref: 'X-002' };
+      fixture.detectChanges();
+      expect(rowText()).toBeUndefined();
+    });
+  });
+
   describe('edit modal / saveEdit', () => {
     const staleSample = {
       sample_ref: 'TR-001',
