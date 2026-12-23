@@ -53,6 +53,11 @@ export const routes: Routes = [
     data: { title: 'Samples' }
   },
   {
+    path: 'samples/audio',
+    loadComponent: () => import('./pages/audio-files/audio-files.component').then(m => m.AudioFilesComponent),
+    data: { title: 'Audio files' }
+  },
+  {
     path: 'samples/import',
     loadComponent: () => import('./samples/sample-import/sample-import.component').then(m => m.SampleImportComponent),
     canActivate: [AuthGuard],

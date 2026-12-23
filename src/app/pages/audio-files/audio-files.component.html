@@ -1,0 +1,180 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3>Audio files</h3>
+    <p class="text-muted mb-0">Download recordings as a zip file{{ isEditor ? ', or upload many at once' : '' }}.</p>
+  </div>
+  <a routerLink="/samples" class="btn btn-outline-secondary btn-sm">Samples</a>
+</div>
+
+<!-- Download -->
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Download</h5>
+    <p class="small text-muted">The zip has one folder per sample, with the files named as in the app
+      (<code>AL-001_80a.mp3</code> for phrase 80a, <code>AL-001_SEG_3.mp3</code> for segment 3,
+      <code>AL-001_TRANS.mp3</code> for the whole connected-speech recording). Tick samples, or narrow the list with the
+      filters and tick none to get all samples shown.</p>
+
+    <div class="mb-3">
+      <app-sample-filter-bar idPrefix="audioFilter" [samples]="sampleRecords()" [filters]="sampleFilters()"
+                             [showSourceAndMigrant]="false" (filtersChange)="sampleFilters.set($event); downloadNote.set(null)">
+      </app-sample-filter-bar>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+      <input class="form-control form-control-sm" style="max-width: 18rem" placeholder="Filter samples…"
+             [ngModel]="filter()" (ngModelChange)="filter.set($event)">
+      <button type="button" class="btn btn-link btn-sm" (click)="selectVisible(true)">Select shown</button>
+      <button type="button" class="btn btn-link btn-sm" (click)="selectVisible(false)">Clear shown</button>
+      <span class="small text-muted ms-auto">
+        {{ visibleSamples().length }} of {{ samples().length }} samples shown
+        @if (selected().size) { · {{ selected().size }} ticked }
+        @if (hiddenSelected()) { ({{ hiddenSelected() }} hidden by the filters) }
+      </span>
+    </div>
+    <div class="border rounded p-2 mb-3 sample-list">
+      @for (s of visibleSamples(); track s.ref) {
+        <div class="form-check sample-option">
+          <input class="form-check-input" type="checkbox" [id]="'dl-' + s.ref"
+                 [checked]="selected().has(s.ref)" (change)="toggle(s.ref, $any($event.target).checked)">
+          <label class="form-check-label d-flex gap-2" [for]="'dl-' + s.ref" [title]="s.label">
+            <span class="fw-semibold sample-ref">{{ s.ref }}</span>
+            <span class="text-muted text-truncate">{{ s.label }}</span>
+          </label>
+        </div>
+      } @empty {
+        <div class="text-muted small">No samples.</div>
+      }
+    </div>
+    <button type="button" class="btn btn-primary" [disabled]="nothingToDownload() || checking()" (click)="download()">
+      @if (checking()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+      @else { <i class="bi bi-download me-1"></i> }
+      @if (nothingToDownload()) { No samples shown }
+      @else if (downloadSamples().length === 0) { Download all recordings }
+      @else if (downloadSamples().length === 1) { Download recordings of 1 sample }
+      @else { Download recordings of {{ downloadSamples().length }} samples }
+    </button>
+    @if (downloadNote(); as n) {
+      <div class="alert py-2 mt-3 mb-0" [class.alert-info]="n.kind === 'info'" [class.alert-warning]="n.kind === 'warning'"
+           [class.alert-danger]="n.kind === 'danger'" role="status">
+        <i class="bi me-1" [class.bi-info-circle-fill]="n.kind === 'info'"
+           [class.bi-exclamation-triangle-fill]="n.kind !== 'info'"></i>{{ n.text }}
+      </div>
+    }
+    @if (!selected().size && filtered()) {
+      <div class="small text-muted mt-2">No sample ticked: all samples shown are downloaded.</div>
+    }
+  </div>
+</div>
+
+<!-- Upload -->
+@if (isEditor) {
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Upload a zip</h5>
+      <p class="small">Each MP3 in the zip is matched to a recording by its <strong>file name</strong>, named as in the
+        download: <code>AL-001_80a.mp3</code> (phrase 80a of sample AL-001), <code>AL-001_SEG_3.mp3</code> (segment 3),
+        <code>AL-001_TRANS.mp3</code> (whole connected-speech recording). Folders don't matter, so an edited download
+        can be uploaded again. The zip is <strong>checked first</strong>; nothing is written until you confirm.
+        Recordings that are replaced are kept on the server, so they can be restored.</p>
+
+      <div class="d-flex flex-wrap gap-2 align-items-end">
+        <div>
+          <label class="form-label" for="zip-file">Zip file</label>
+          <input id="zip-file" class="form-control" type="file" accept=".zip,application/zip" (change)="onFile($event)"
+                 [disabled]="busy()">
+        </div>
+        <button type="button" class="btn btn-outline-primary" [disabled]="!file || busy() || !!preview()"
+                (click)="check()">Check zip</button>
+      </div>
+
+      @if (progress() !== null) {
+        <div class="progress mt-3" role="progressbar" [attr.aria-valuenow]="progress()">
+          <div class="progress-bar" [style.width.%]="progress()">
+            {{ progress()! < 100 ? 'Uploading ' + progress() + '%' : 'Checking…' }}
+          </div>
+        </div>
+      }
+      @if (error()) { <div class="alert alert-danger mt-3 mb-0">{{ error() }}</div> }
+
+      @if (preview(); as p) {
+        <div class="mt-3">
+          <p class="mb-2">
+            <span class="badge text-bg-success me-1">{{ p.summary.new }} new</span>
+            <span class="badge text-bg-warning me-1">{{ p.summary.replace }} replace an existing recording</span>
+            <span class="badge text-bg-danger">{{ p.summary.error }} can't be used</span>
+          </p>
+
+          @if (problems().length) {
+            <details class="mb-3" open>
+              <summary>Files that can't be used ({{ problems().length }})</summary>
+              <table class="table table-sm small mt-2 mb-0">
+                <thead><tr><th>File in zip</th><th>Why</th></tr></thead>
+                <tbody>
+                  @for (e of problems(); track e.name) {
+                    <tr><td class="text-break"><code>{{ e.name }}</code></td><td>{{ e.reason }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          }
+
+          @if (usable().length) {
+            <details class="mb-3">
+              <summary>Files that will be written ({{ usable().length }})</summary>
+              <table class="table table-sm small mt-2 mb-0">
+                <thead><tr><th>File in zip</th><th>Recording</th><th>Size</th><th></th></tr></thead>
+                <tbody>
+                  @for (e of usable(); track e.name) {
+                    <tr>
+                      <td class="text-break"><code>{{ e.name }}</code></td>
+                      <td>{{ e.sample }} ·
+                        @switch (e.kind) {
+                          @case ('phrase') { phrase {{ e.ref }} }
+                          @case ('segment') { segment {{ e.ref }} }
+                          @default { whole recording }
+                        }
+                      </td>
+                      <td class="text-nowrap">{{ size(e.size) }}</td>
+                      <td>
+                        @if (e.action === 'replace') { <span class="badge text-bg-warning">replace</span> }
+                        @else { <span class="badge text-bg-success">new</span> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          }
+
+          @if (p.summary.replace) {
+            <div class="form-check mb-3">
+              <input id="zip-replace" class="form-check-input" type="checkbox" [(ngModel)]="replace">
+              <label class="form-check-label" for="zip-replace">
+                Replace the {{ p.summary.replace }} existing {{ p.summary.replace === 1 ? 'recording' : 'recordings' }}
+                <span class="text-muted">(otherwise they are skipped; replaced files are kept on the server)</span>
+              </label>
+            </div>
+          }
+
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary" [disabled]="busy() || toWrite() === 0" (click)="apply()">
+              @if (busy()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+              Write {{ toWrite() }} {{ toWrite() === 1 ? 'file' : 'files' }}
+            </button>
+            <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="discard()">Cancel</button>
+          </div>
+        </div>
+      }
+
+      @if (done(); as d) {
+        <div class="alert alert-success mt-3 mb-0">
+          <i class="bi bi-check-circle-fill me-1"></i>
+          {{ d.written }} {{ d.written === 1 ? 'file' : 'files' }} written.
+          @if (skipped(d).length) { {{ skipped(d).length }} existing {{ skipped(d).length === 1 ? 'recording was' : 'recordings were' }} left unchanged. }
+          @if (failed(d).length) { {{ failed(d).length }} {{ failed(d).length === 1 ? 'file was' : 'files were' }} not used. }
+        </div>
+      }
+    </div>
+  </div>
+}
+

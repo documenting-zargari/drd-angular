@@ -4,6 +4,8 @@ import { commonTestProviders } from '../../testing/test-providers';
 
 import { SampleDetailComponent } from './sample-detail.component';
 import { DataService } from '../../api/data.service';
+import { AudioService } from '../../api/audio.service';
+import { HttpTestingController } from '@angular/common/http/testing';
 
 describe('SampleDetailComponent', () => {
   let component: SampleDetailComponent;
@@ -23,6 +25,62 @@ describe('SampleDetailComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('audio zip download', () => {
+    let http: HttpTestingController;
+    let download: jasmine.Spy;
+
+    function openDialog(): HTMLElement {
+      component.sample = { sample_ref: 'AL-001', dialect_name: 'X' };
+      component.audioFiles = 12;
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      [...el.querySelectorAll('button')].find(b => b.textContent?.includes('Audio (zip)'))!.click();
+      fixture.detectChanges();
+      return el;
+    }
+
+    function dialogButton(el: HTMLElement, label: string): HTMLButtonElement | undefined {
+      const dialog = el.querySelector('[aria-labelledby="audioZipModalLabel"]')!;
+      return [...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === label);
+    }
+
+    beforeEach(() => {
+      http = TestBed.inject(HttpTestingController);
+      download = spyOn(TestBed.inject(AudioService), 'downloadZip');
+    });
+
+    it('asks first, with the number and size of the recordings', () => {
+      const el = openDialog();
+      expect(download).not.toHaveBeenCalled();
+      http.expectOne(r => r.url.includes('samples=AL-001') && r.url.includes('check=1'))
+        .flush({ files: 12, samples: 1, bytes: 2 * 1024 * 1024 });
+      fixture.detectChanges();
+      expect(el.querySelector('[aria-labelledby="audioZipModalLabel"] .modal-body')?.textContent).toContain('12 recordings (2.0 MB)');
+      dialogButton(el, 'Download')!.click();
+      expect(download).toHaveBeenCalledWith(['AL-001']);
+      expect(component.showAudioZipModal).toBeFalse();
+    });
+
+    it('cancel closes without downloading', () => {
+      const el = openDialog();
+      http.expectOne(r => r.url.includes('check=1')).flush({ files: 12, samples: 1, bytes: 1 });
+      fixture.detectChanges();
+      dialogButton(el, 'Cancel')!.click();
+      expect(download).not.toHaveBeenCalled();
+      expect(component.showAudioZipModal).toBeFalse();
+    });
+
+    // Regression: a sample without recordings used to land on the API's 404 page.
+    it('says when the sample has no recordings and offers no download', () => {
+      const el = openDialog();
+      http.expectOne(r => r.url.includes('check=1')).flush({ files: 0, samples: 0, bytes: 0 });
+      fixture.detectChanges();
+      expect(el.querySelector('[aria-labelledby="audioZipModalLabel"] .alert-warning')?.textContent)
+        .toContain('Sample AL-001 has no recordings.');
+      expect(dialogButton(el, 'Download')).toBeUndefined();
+    });
   });
 
   describe('edit modal / saveEdit', () => {

@@ -1,12 +1,42 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { ProjectService } from './project.service';
 
 /** Which recording of a sample: a phrase, one connected-speech segment, or
  *  the whole connected-speech recording. Mirrors the server's /audio/ kinds. */
 export type AudioKind = 'phrase' | 'segment' | 'transcription';
+
+/** One file of a bulk-upload zip, as the server plans it (/audio/bulk/). */
+export interface BulkAudioEntry {
+  name: string;
+  size: number;
+  sample: string | null;
+  kind: AudioKind | null;
+  ref: string | null;
+  target: string | null;
+  action: 'new' | 'replace' | 'error';
+  reason?: string;
+  written?: boolean;
+}
+
+export interface AudioZipCheck { files: number; samples: number; bytes: number; }
+
+/** "12 recordings (3.4 MB)". */
+export function describeZip(c: AudioZipCheck): string {
+  const mb = c.bytes / 1024 / 1024;
+  const size = mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(c.bytes / 1024))} KB`;
+  return `${c.files} ${c.files === 1 ? 'recording' : 'recordings'} (${size})`;
+}
+
+export interface BulkAudioResult {
+  token?: string;
+  entries: BulkAudioEntry[];
+  summary: { new: number; replace: number; error: number };
+  written?: number;
+}
 
 /**
  * AudioService — global singleton for audio playback, the audio file URLs,
@@ -23,6 +53,7 @@ export type AudioKind = 'phrase' | 'segment' | 'transcription';
 @Injectable({ providedIn: 'root' })
 export class AudioService {
   private readonly http = inject(HttpClient);
+  private readonly project = inject(ProjectService);
   /** Recordings changed in this session, by file URL → change time, so the
    *  browser fetches the new file instead of its cached copy. */
   private readonly changed = new Map<string, number>();
@@ -107,6 +138,54 @@ export class AudioService {
     if (ref != null) params.set('ref', String(ref));
     return this.http.delete(`${environment.apiUrl}/audio/?${params}`).pipe(
       tap(() => this.markChanged(sample, kind, ref)));
+  }
+
+  // --- Bulk (zip) ---
+
+  /** Send a zip and get the plan for it; nothing is written yet. Emits upload progress events. */
+  bulkPreview(file: File): Observable<HttpEvent<BulkAudioResult>> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<BulkAudioResult>(`${environment.apiUrl}/audio/bulk/`, form,
+      { reportProgress: true, observe: 'events' });
+  }
+
+  /** Write the previewed zip: new files always, replacements only if `replace`. */
+  bulkApply(token: string, replace: boolean): Observable<BulkAudioResult> {
+    const form = new FormData();
+    form.append('token', token);
+    form.append('replace', String(replace));
+    return this.http.post<BulkAudioResult>(`${environment.apiUrl}/audio/bulk/`, form).pipe(
+      tap(res => res.entries
+        .filter(e => e.written && e.sample && e.kind)
+        .forEach(e => this.markChanged(e.sample!, e.kind!, e.ref))));
+  }
+
+  /** Drop a previewed zip without writing it. */
+  bulkDiscard(token: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiUrl}/audio/bulk/?token=${encodeURIComponent(token)}`);
+  }
+
+  /** Link that downloads the recordings of `samples` (all of the project's if empty) as one zip. */
+  zipUrl(samples: string[] = []): string {
+    const params = new URLSearchParams({ project: this.project.slug });
+    if (samples.length) params.set('samples', samples.join(','));
+    return `${environment.apiUrl}/audio/zip/?${params}`;
+  }
+
+  /** What the zip for `samples` would hold (all of the project's if empty). */
+  zipCheck(samples: string[] = []): Observable<AudioZipCheck> {
+    return this.http.get<AudioZipCheck>(`${this.zipUrl(samples)}&check=1`);
+  }
+
+  /** Start a zip download without leaving the page (the server sends it as an attachment). */
+  downloadZip(samples: string[] = []): void {
+    const a = document.createElement('a');
+    a.href = this.zipUrl(samples);
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   private markChanged(sample: string, kind: AudioKind, ref: string | number | null): void {

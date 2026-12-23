@@ -13,6 +13,10 @@
     <a *ngIf="sample" [routerLink]="['/phrases']" [queryParams]="{ sample: sample.sample_ref }" class="btn btn-outline-secondary">
       <i class="bi bi-chat-left-text me-2"></i>Phrases
     </a>
+    <button *ngIf="sample && audioFiles" type="button" class="btn btn-outline-secondary"
+            (click)="openAudioZipModal()" title="Download this sample's recordings as a zip">
+      <i class="bi bi-file-earmark-music me-2"></i>Audio (zip)
+    </button>
     <button class="btn btn-outline-primary" (click)="goBackToSamples()">
       <i class="bi bi-arrow-left me-2"></i>Back to List
     </button>
@@ -282,3 +286,43 @@
 
 <!-- Modal backdrop -->
 <div *ngIf="showErrorModal" class="modal-backdrop fade show"></div>
+
+<!-- Audio zip download confirmation -->
+<div *ngIf="showAudioZipModal && sample" class="modal fade show d-block" tabindex="-1" role="dialog"
+     aria-labelledby="audioZipModalLabel" (click)="showAudioZipModal = false">
+  <div class="modal-dialog modal-dialog-centered" role="document" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="audioZipModalLabel">Download audio</h5>
+        <button type="button" class="btn-close" aria-label="Close" (click)="showAudioZipModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <ng-container *ngIf="audioZip; else audioZipPending">
+          <ng-container *ngIf="audioZip.files; else audioZipEmpty">
+            Download all {{ describeZip(audioZip) }} of <strong>{{ sample.sample_ref }}</strong> as one zip file?
+          </ng-container>
+        </ng-container>
+        <ng-template #audioZipEmpty>
+          <div class="alert alert-warning mb-0">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>Sample {{ sample.sample_ref }} has no recordings.
+          </div>
+        </ng-template>
+        <ng-template #audioZipPending>
+          <div *ngIf="audioZipError; else audioZipLoading" class="alert alert-danger mb-0">{{ audioZipError }}</div>
+          <ng-template #audioZipLoading>
+            <span class="spinner-border spinner-border-sm me-2"></span>Counting recordings…
+          </ng-template>
+        </ng-template>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="showAudioZipModal = false">
+          {{ audioZip?.files ? 'Cancel' : 'Close' }}
+        </button>
+        <button *ngIf="audioZip?.files" type="button" class="btn btn-primary" (click)="downloadAudioZip()">
+          <i class="bi bi-download me-1"></i>Download
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div *ngIf="showAudioZipModal && sample" class="modal-backdrop fade show"></div>

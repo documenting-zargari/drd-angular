@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import * as L from 'leaflet';
 
 // Fix Leaflet default marker icon paths broken by Angular bundler
@@ -9,6 +9,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: '/media/marker-shadow.png',
 });
 import { Subscription, timer } from 'rxjs';
+import { AudioService, AudioZipCheck, describeZip } from '../../api/audio.service';
 import { DataService } from '../../api/data.service';
 import { SearchStateService } from '../../api/search-state.service';
 import { UserService } from '../../api/user.service';
@@ -46,6 +47,31 @@ export class SampleDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   mapHeight = 400;
   private routeSub?: Subscription;
 
+  private readonly audio = inject(AudioService);
+  /** Number of recordings the sample has (the zip link shows only if any). */
+  audioFiles = 0;
+  showAudioZipModal = false;
+
+  /** What the sample's zip would hold, fetched when the dialog opens. */
+  audioZip: AudioZipCheck | null = null;
+  audioZipError = '';
+  readonly describeZip = describeZip;
+
+  openAudioZipModal(): void {
+    this.audioZip = null;
+    this.audioZipError = '';
+    this.showAudioZipModal = true;
+    this.audio.zipCheck([this.sample.sample_ref]).subscribe({
+      next: check => this.audioZip = check,
+      error: err => this.audioZipError = err?.error?.error || 'The download could not be prepared.',
+    });
+  }
+
+  downloadAudioZip(): void {
+    this.audio.downloadZip([this.sample.sample_ref]);
+    this.showAudioZipModal = false;
+  }
+
   constructor(
     private dataService: DataService,
     private searchStateService: SearchStateService,
@@ -67,6 +93,11 @@ export class SampleDetailComponent implements OnInit, AfterViewInit, OnDestroy {
           next: (sample) => {
             this.sample = sample;
             this.canEdit = this.userService.canEditSample(sample.sample_ref);
+            this.audioFiles = 0;
+            this.audio.listFiles(sample.sample_ref).subscribe({
+              next: res => this.audioFiles = res.files.length,
+              error: () => this.audioFiles = 0,
+            });
             // Update the search state service with the current sample
             this.searchStateService.setCurrentSample(sample);
             this.pageTitleService.setDetail(sample.sample_ref);

@@ -3,17 +3,17 @@
           [attr.data-bs-target]="'#' + idPrefix + 'CountryModal'">
     <i class="bi bi-globe2 me-1"></i>Countries
   </button>
-  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
+  <button *ngIf="hasContactLanguages" type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
           [attr.data-bs-target]="'#' + idPrefix + 'ContactLanguageModal'">
     <i class="bi bi-translate me-1"></i>Contact languages
   </button>
-  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
+  <button *ngIf="hasGroups" type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
           [attr.data-bs-target]="'#' + idPrefix + 'GroupModal'">
     <i class="bi bi-diagram-3 me-1"></i>Dialect groups
   </button>
 </div>
 
-<div class="d-flex align-items-center gap-3 flex-wrap mt-2 small">
+<div *ngIf="showSourceAndMigrant" class="d-flex align-items-center gap-3 flex-wrap mt-2 small">
   <div class="d-flex align-items-center gap-2">
     <span class="fw-bold">Source:</span>
     <div class="btn-group btn-group-sm" role="group" aria-label="Source type">

@@ -55,4 +55,30 @@ describe('SampleFilterBarComponent', () => {
   it('offers the dialect groups present in the samples', () => {
     expect(component.groupOptions.map(g => g.value)).toEqual(['Balkan']);
   });
+
+  function buttonLabels(): string[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('button[data-bs-toggle="modal"]'))
+      .map((b: any) => b.textContent.trim());
+  }
+
+  // Not every project records dialect groups or contact languages (e.g. a
+  // freshly uploaded dataset): those filters must disappear, not break.
+  it('hides dialect group and contact language filters when no sample has them', () => {
+    fixture = TestBed.createComponent(SampleFilterBarComponent);
+    fixture.componentInstance.samples = [{ sample_ref: 'K001' }, { sample_ref: 'K002', contact_languages: null }];
+    fixture.detectChanges();
+    expect(buttonLabels()).toEqual(['Countries']);
+  });
+
+  it('shows them when some sample has them, and can hide source/migrant', () => {
+    fixture = TestBed.createComponent(SampleFilterBarComponent);
+    fixture.componentInstance.samples = [
+      { sample_ref: 'AL-001', dialect_group_name: 'Balkan', contact_languages: [{ language: 'Albanian', level: 'Current-L2' }] },
+      { sample_ref: 'AL-002' },
+    ];
+    fixture.componentInstance.showSourceAndMigrant = false;
+    fixture.detectChanges();
+    expect(buttonLabels()).toEqual(['Countries', 'Contact languages', 'Dialect groups']);
+    expect(fixture.nativeElement.querySelector('[aria-label="Source type"]')).toBeNull();
+  });
 });

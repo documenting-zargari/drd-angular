@@ -3,8 +3,9 @@ import { CommonModule } from '@angular/common';
 import { CountrySelectionComponent } from '../country-selection/country-selection.component';
 import { ContactLanguageSelectionComponent } from '../contact-language-selection/contact-language-selection.component';
 import { ChipItem, ChipListComponent } from '../chip-list/chip-list.component';
+import { ANY_LEVEL, contactLanguageOptions } from '../contact-languages';
 import {
-  EMPTY_SAMPLE_FILTERS, MigrantMode, SOURCE_TYPES, SampleFilterChip, SampleFilters,
+  EMPTY_SAMPLE_FILTERS, MigrantMode, NO_VALUE, SOURCE_TYPES, SampleFilterChip, SampleFilters,
   dialectGroupOptions, hasSampleFilters, sampleFilterChips, toggleSampleFilter,
 } from '../sample-filters';
 
@@ -25,9 +26,15 @@ import {
 export class SampleFilterBarComponent {
   @Input() idPrefix = 'sampleFilter';
   @Input() filters: SampleFilters = EMPTY_SAMPLE_FILTERS;
+  /** Show the source type and migrant toggles (off where only "which samples" matters). */
+  @Input() showSourceAndMigrant = true;
   @Input() set samples(value: any[]) {
     this._samples = value ?? [];
     this.groupOptions = dialectGroupOptions(this._samples);
+    // Not every project records dialect groups or contact languages: offer
+    // those filters only when some sample has a value.
+    this.hasGroups = this.groupOptions.some(g => g.value !== NO_VALUE);
+    this.hasContactLanguages = contactLanguageOptions(this._samples, ANY_LEVEL).length > 0;
   }
   get samples(): any[] { return this._samples; }
 
@@ -39,6 +46,8 @@ export class SampleFilterBarComponent {
     { value: 'exclude', label: 'Exclude' },
   ];
   groupOptions: { value: string; label: string; count: number }[] = [];
+  hasGroups = false;
+  hasContactLanguages = false;
   private _samples: any[] = [];
 
   get active(): boolean {

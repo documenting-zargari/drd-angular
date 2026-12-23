@@ -5,9 +5,14 @@
       <h3>Samples</h3>
       <p class="text-muted mb-0">Browse all available samples in the RMS corpus. Click on any sample to view detailed information.</p>
     </div>
-    <a *ngIf="isAdmin" routerLink="/samples/import" class="btn btn-outline-primary btn-sm">
-      <i class="bi bi-upload me-1"></i>Import Sample
-    </a>
+    <div class="d-flex gap-2">
+      <a routerLink="/samples/audio" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-earmark-music me-1"></i>Audio files
+      </a>
+      <a *ngIf="isAdmin" routerLink="/samples/import" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-upload me-1"></i>Import Sample
+      </a>
+    </div>
   </div>
 
   <!-- Search and filter options -->
