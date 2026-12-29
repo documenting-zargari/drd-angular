@@ -43,7 +43,7 @@
       <div class="alert alert-meta mb-3 d-flex justify-content-between align-items-center">
         <span>
           <i class="bi bi-info-circle me-2"></i>
-          Editing here affects all samples — these are shared phrase concepts, not per-sample text.
+          Editing here affects all samples — these are shared master phrases, not per-sample text.
         </span>
         <button class="btn btn-meta btn-sm flex-shrink-0 ms-3" (click)="openAddMasterModal()">
           <i class="bi bi-plus-lg me-1"></i>Add Phrase
@@ -633,7 +633,7 @@
       <div class="modal-footer justify-content-between">
         <!-- Delete, with an inline confirm step instead of a separate modal
              (this only removes one sample's recording — much lower blast
-             radius than deleting the shared phrase concept). -->
+             radius than deleting the shared master phrase). -->
         <div *ngIf="!phraseDeleteConfirming">
           <button type="button" class="btn btn-outline-danger btn-sm" (click)="requestDeletePhrase()"
                   [disabled]="phraseEditSaving || phraseLinksLoading" title="Delete this sample's recording of the phrase">
@@ -693,8 +693,8 @@
 </div>
 <div *ngIf="showLinkExceptionPicker" class="modal-backdrop fade show" style="z-index: 1059;"></div>
 
-<!-- Add sample phrase modal (any sample editor) — records an existing phrase
-     concept's Romani text for the currently selected sample. -->
+<!-- Add sample phrase modal (any sample editor) — records an existing
+     master phrase's Romani text for the currently selected sample. -->
 <div class="modal fade" [class.show]="showAddPhraseModal" [style.display]="showAddPhraseModal ? 'block' : 'none'"
      tabindex="-1" role="dialog" aria-labelledby="addPhraseModalLabel" [attr.aria-hidden]="!showAddPhraseModal">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
@@ -709,7 +709,7 @@
       <div class="modal-body">
         <div *ngIf="addPhraseError" class="alert alert-danger">{{ addPhraseError }}</div>
 
-        <!-- Step 1: pick which phrase concept this is a recording of -->
+        <!-- Step 1: pick which master phrase this is a recording of -->
         <ng-container *ngIf="!addPhraseSelectedMaster">
           <p class="text-muted small mb-2">Select the phrase from the unused master phrases below.</p>
           <input type="text" class="form-control mb-2" placeholder="Filter by phrase number or English..."
@@ -725,12 +725,12 @@
               {{ p.english }}
             </button>
             <div *ngIf="addPhraseFilteredOptions.length === 0" class="text-muted text-center py-3">
-              No matching phrase concepts left to add for this sample.
+              No matching master phrases left to add for this sample.
             </div>
           </div>
         </ng-container>
 
-        <!-- Step 2: enter the Romani text for the picked phrase concept -->
+        <!-- Step 2: enter the Romani text for the picked master phrase -->
         <ng-container *ngIf="addPhraseSelectedMaster">
           <div class="d-flex align-items-start justify-content-between mb-3">
             <div>
@@ -767,7 +767,7 @@
 </div>
 <div *ngIf="showAddPhraseModal" class="modal-backdrop fade show"></div>
 
-<!-- Add Phrase modal (global-admin/meta-editor only — creates a new phrase concept) -->
+<!-- Add Phrase modal (global-admin/meta-editor only — creates a new master phrase) -->
 <div class="modal fade" [class.show]="showAddMasterModal" [style.display]="showAddMasterModal ? 'block' : 'none'"
      tabindex="-1" role="dialog" aria-labelledby="addMasterPhraseModalLabel" [attr.aria-hidden]="!showAddMasterModal">
   <div class="modal-dialog modal-dialog-centered" role="document">
@@ -781,7 +781,7 @@
       </div>
       <div class="modal-body">
         <div *ngIf="addMasterError" class="alert alert-danger">{{ addMasterError }}</div>
-        <p class="mb-3">Creates a new phrase concept. You can link research questions and categories to it afterward.</p>
+        <p class="mb-3">Creates a new master phrase. You can link research questions and categories to it afterward.</p>
 
         <div class="mb-3">
           <label class="form-label">Phrase Number</label>
@@ -818,7 +818,7 @@
 </div>
 <div *ngIf="showAddMasterModal" class="modal-backdrop fade show"></div>
 
-<!-- Master Phrase edit modal (global-admin/meta-editor only, phrase-concept-level) -->
+<!-- Master Phrase edit modal (global-admin/meta-editor only, master-phrase-level) -->
 <div class="modal fade" [class.show]="showMasterEditModal" [style.display]="showMasterEditModal ? 'block' : 'none'"
      tabindex="-1" role="dialog" aria-labelledby="masterPhraseEditModalLabel" [attr.aria-hidden]="!showMasterEditModal">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
@@ -930,8 +930,8 @@
       </div>
       <div class="modal-footer justify-content-between">
         <button type="button" class="btn btn-outline-danger btn-sm" (click)="openDeleteMasterConfirm()"
-                [disabled]="masterEditSaving || masterLinksLoading" title="Delete this phrase concept and every sample's recording of it">
-          <i class="bi bi-trash me-1"></i>Delete Phrase Concept
+                [disabled]="masterEditSaving || masterLinksLoading" title="Delete this master phrase and every sample's recording of it">
+          <i class="bi bi-trash me-1"></i>Delete Master Phrase
         </button>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-secondary" (click)="closeMasterEditModal()" [disabled]="masterEditSaving">
@@ -964,7 +964,7 @@
       </div>
       <div class="modal-body">
         <!-- When opened from a sample's phrase, show that sample's Romani
-             wording on top (the translations list itself is per-concept). -->
+             wording on top (the translations list itself is per master phrase). -->
         <div *ngIf="translationsViewPhrase?.phrase" class="mb-3">
           <h5 class="mb-1 text-primary">{{ translationsViewPhrase.phrase }}</h5>
           <p class="mb-0 text-muted small">{{ translationsViewPhrase.english }}</p>
@@ -997,7 +997,7 @@
 </div>
 <div *ngIf="showTranslationsViewModal" class="modal-backdrop fade show"></div>
 
-<!-- Translations edit modal (global-admin only, phrase-concept-level) -->
+<!-- Translations edit modal (global-admin only, master-phrase-level) -->
 <div class="modal fade" [class.show]="showTranslationsEditModal" [style.display]="showTranslationsEditModal ? 'block' : 'none'"
      tabindex="-1" role="dialog" aria-labelledby="translationsEditModalLabel" [attr.aria-hidden]="!showTranslationsEditModal">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
@@ -1053,7 +1053,7 @@
 </div>
 <div *ngIf="showTranslationsEditModal" class="modal-backdrop fade show"></div>
 
-<!-- Delete Phrase Concept confirmation (stacked over the master edit modal) -->
+<!-- Delete Master Phrase confirmation (stacked over the master edit modal) -->
 <div class="modal fade" [class.show]="showDeleteMasterConfirm" [style.display]="showDeleteMasterConfirm ? 'block' : 'none'"
      tabindex="-1" role="dialog" aria-labelledby="deleteMasterConfirmLabel" [attr.aria-hidden]="!showDeleteMasterConfirm"
      style="z-index: 1060;">
@@ -1061,7 +1061,7 @@
     <div class="modal-content border-danger">
       <div class="modal-header bg-danger-subtle">
         <h5 class="modal-title text-danger" id="deleteMasterConfirmLabel">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Phrase Concept
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Master Phrase
           <small *ngIf="editingMasterPhrase" class="text-muted ms-2 fw-normal">{{ editingMasterPhrase.phrase_ref }}</small>
         </h5>
         <button type="button" class="btn-close" (click)="closeDeleteMasterConfirm()" [disabled]="deleteMasterSaving"></button>
@@ -1075,7 +1075,7 @@
 
         <ng-container *ngIf="!deleteMasterImpactLoading && deleteMasterImpact">
           <p class="mb-2">
-            This permanently deletes the phrase concept "<strong>{{ editingMasterPhrase?.english }}</strong>"
+            This permanently deletes the master phrase "<strong>{{ editingMasterPhrase?.english }}</strong>"
             (<strong>{{ editingMasterPhrase?.phrase_ref }}</strong>).
           </p>
           <div class="alert alert-danger" *ngIf="deleteMasterImpact.count > 0">
@@ -1087,7 +1087,7 @@
             </div>
           </div>
           <p *ngIf="deleteMasterImpact.count === 0" class="text-muted small">
-            No samples currently have a recording of this phrase — only the phrase concept itself will be deleted.
+            No samples currently have a recording of this phrase — only the master phrase itself will be deleted.
           </p>
           <p class="fw-semibold text-danger mb-0">This cannot be undone.</p>
         </ng-container>

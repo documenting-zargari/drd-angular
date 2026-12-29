@@ -156,7 +156,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
-  /** Bumped after a new phrase concept is created to force masterListData$
+  /** Bumped after a new master phrase is created to force masterListData$
    *  to re-fetch (its switchMap otherwise only keys off mode changes). */
   private readonly masterListRefresh$ = new BehaviorSubject<void>(undefined);
 
@@ -287,7 +287,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
   phraseLinksLoading = false;
   /** Inline "are you sure?" toggle for the Delete button below, rather than
    *  a separate modal — this only removes one sample's recording, much
-   *  lower blast radius than deleting a phrase concept. */
+   *  lower blast radius than deleting a master phrase. */
   phraseDeleteConfirming = false;
   phraseDeleting = false;
   /** Pending confirmation for excluding a listed question/category link
@@ -332,7 +332,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     );
   }
 
-  // Translations edit modal state (global-admin only, phrase-concept-level —
+  // Translations edit modal state (global-admin only, master-phrase-level —
   // opened only from the admin "Edit Master Phrases" list row; PATCH
   // requires global admin, same as the rest of the master-phrase editing
   // surface).
@@ -344,7 +344,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
   translationsEditError = '';
   translationsEditSuccess = '';
 
-  // Add-phrase-concept modal state (creates a new MasterPhrase). Kept
+  // Add-master-phrase modal state (creates a new MasterPhrase). Kept
   // deliberately minimal — phrase_ref + english + conjugated; category/
   // research-question links are added afterward via the full edit modal,
   // which opens automatically once the new phrase is created.
@@ -667,7 +667,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     return !!sample && this.userService.canEditSample(sample);
   }
 
-  /** Meta-editor/superadmin privilege: editing the phrase concept itself
+  /** Meta-editor/superadmin privilege: editing the master phrase itself
    *  (english gloss, which research questions/categories it answers)
    *  affects every sample sharing this phrase_ref at once. Sample editors
    *  never see this — they can only make rare per-sample exceptions via
@@ -836,7 +836,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
   }
 
 
-  /** Rare-exception UI: excluding one of the phrase concept's own linked
+  /** Rare-exception UI: excluding one of the master phrase's own linked
    *  research questions/categories requires confirmation rather than a
    *  plain delete button. The item stays listed (marked excluded, with an
    *  undo) rather than disappearing — this is different from
@@ -876,7 +876,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
 
   /** Retracts a question/category the sample editor added themselves (not a
    *  listed master link) — a plain removal, not an "exclude", since it
-   *  never represented an exception to the phrase concept's own linking. */
+   *  never represented an exception to the master phrase's own linking. */
   removeAddedQuestion(id: number): void {
     const overrides = this.overridesFor('question');
     overrides.include = overrides.include.filter((x: number) => x !== id);
@@ -977,7 +977,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // --- Master-phrase edit (admin-only, phrase-concept-level) ---
+  // --- Master-phrase edit (admin-only, master-phrase-level) ---
 
   openMasterEditModal(phrase: any): void {
     this.editingMasterPhrase = phrase;
@@ -1012,7 +1012,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.masterLinksLoading = false;
-        this.masterEditError = 'Failed to load phrase concept.';
+        this.masterEditError = 'Failed to load master phrase.';
       }
     });
   }
@@ -1050,7 +1050,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     this.translationsViewPhrase = null;
   }
 
-  // --- Translations edit (admin-only, phrase-concept-level) ---
+  // --- Translations edit (admin-only, master-phrase-level) ---
 
   openTranslationsEditModal(phrase: any): void {
     this.translationsEditPhrase = phrase;
@@ -1189,7 +1189,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
       next: (updated: any) => {
         Object.assign(this.editingMasterPhrase, updated);
         this.masterEditSaving = false;
-        this.masterEditSuccess = 'Phrase concept updated successfully.';
+        this.masterEditSuccess = 'Master phrase updated successfully.';
         setTimeout(() => this.closeMasterEditModal(), 1200);
       },
       error: (err: any) => {
@@ -1259,7 +1259,7 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // --- Add master phrase (new phrase concept) ---
+  // --- Add master phrase ---
 
   /** One past the highest leading number among existing phrase_refs (e.g.
    *  "80", "80a", "81" → 82) — a reasonable next slot, still editable. */
@@ -1328,11 +1328,11 @@ export class PhrasesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // --- Add sample phrase (per-sample recording of an existing phrase
-  // concept) — only available once a sample is selected. Two-step: pick the
+  // --- Add sample phrase (per-sample recording of an existing
+  // master phrase) — only available once a sample is selected. Two-step: pick the
   // MasterPhrase this is a recording of, then enter the Romani text. Any
   // sample editor can do this (not meta-editor-gated like the master-phrase
-  // flows above), since it doesn't touch the shared phrase concept.
+  // flows above), since it doesn't touch the shared master phrase.
 
   addPhraseAllMasters: PhraseListItem[] = [];
   addPhraseMastersLoading = false;

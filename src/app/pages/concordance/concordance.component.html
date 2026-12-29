@@ -108,7 +108,7 @@
                 <span><strong class="text-body">{{ b.total_occurrences }}</strong> occurrences</span>
                 <span><strong class="text-body">{{ b.document_matches }}</strong> {{ blk.label === 'Phrases' ? 'sample records' : 'segments' }}</span>
                 <span><strong class="text-body">{{ b.sample_count }}</strong> samples</span>
-                <span *ngIf="b.concept_count !== undefined"><strong class="text-body">{{ b.concept_count }}</strong> master phrases</span>
+                <span *ngIf="b.master_phrase_count !== undefined"><strong class="text-body">{{ b.master_phrase_count }}</strong> master phrases</span>
                 <span><strong class="text-body">{{ b.country_count }}</strong> countries</span>
               </div>
 

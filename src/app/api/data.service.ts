@@ -48,8 +48,8 @@ export interface ConcordanceOptions {
   field?: 'romani' | 'english' | 'both';
   /** word-list "starts with" filter */
   prefix?: string;
-  /** phrase search: 'concept' collapses to one row per (phrase_ref, form) */
-  group?: 'concept';
+  /** phrase search: 'form' collapses to one row per (phrase_ref, form) */
+  group?: 'form';
   sort?: string;
   page?: number;
   pageSize?: number;
@@ -222,7 +222,7 @@ export class DataService {
     return this.http.patch(`${this.base_url}/phrases/${key}/`, payload);
   }
 
-  /** Adds a per-sample recording of an existing phrase concept — phrase_ref
+  /** Adds a per-sample recording of an existing master phrase — phrase_ref
    *  must already name a MasterPhrase (createMasterPhrase makes new ones).
    *  Requires editor+ role for the target sample; server 409s a duplicate
    *  (sample, phrase_ref) pair. */
@@ -230,8 +230,8 @@ export class DataService {
     return this.http.post(`${this.base_url}/phrases/`, payload);
   }
 
-  /** Deletes one sample's recording of a phrase (not the shared phrase
-   *  concept — see deleteMasterPhrase for that). key is a SamplePhrase._key
+  /** Deletes one sample's recording of a phrase (not the shared master
+   *  phrase — see deleteMasterPhrase for that). key is a SamplePhrase._key
    *  ("{sample}_{phrase_ref}"). Requires editor+ role for that sample. */
   deletePhrase(key: string): Observable<void> {
     return this.http.delete<void>(`${this.base_url}/phrases/${key}/`);
@@ -249,13 +249,13 @@ export class DataService {
     return this.http.patch(`${this.base_url}/master-phrases/${phraseRef}/`, payload);
   }
 
-  /** Reads english/conjugated/question_ids/category_ids for one phrase
-   *  concept — the counterpart to updateMasterPhrase's write. Public read. */
+  /** Reads english/conjugated/question_ids/category_ids for one master
+   *  phrase — the counterpart to updateMasterPhrase's write. Public read. */
   getMasterPhrase(phraseRef: string): Observable<any> {
     return this.http.get(`${this.base_url}/master-phrases/${phraseRef}/`);
   }
 
-  /** Creates a new phrase concept. phrase_ref becomes its permanent key —
+  /** Creates a new master phrase. phrase_ref becomes its permanent key —
    *  server rejects duplicates with 409. Requires global admin role. */
   createMasterPhrase(payload: {
     phrase_ref: string;
@@ -267,7 +267,7 @@ export class DataService {
     return this.http.post(`${this.base_url}/master-phrases/`, payload);
   }
 
-  /** How many samples have recorded this phrase concept, and which ones —
+  /** How many samples have recorded this master phrase, and which ones —
    *  fetched by the delete-confirmation dialog before it lets the admin
    *  actually delete. */
   getMasterPhraseImpact(phraseRef: string): Observable<{ phrase_ref: string; count: number; samples: string[] }> {
@@ -276,7 +276,7 @@ export class DataService {
     );
   }
 
-  /** Permanently deletes a phrase concept AND every sample's recording of
+  /** Permanently deletes a master phrase AND every sample's recording of
    *  it (server-side cascade). Requires global admin role. */
   deleteMasterPhrase(phraseRef: string): Observable<void> {
     return this.http.delete<void>(`${this.base_url}/master-phrases/${phraseRef}/`);
@@ -289,7 +289,7 @@ export class DataService {
     return this.http.get<any[]>(`${this.base_url}/master-phrases/`);
   }
 
-  /** Per-language translations of a phrase concept's English gloss
+  /** Per-language translations of a master phrase's English gloss
    *  (MasterPhrase.english is the English one; this is the rest). Public
    *  read — returns an empty translations array if the phrase has none. */
   getMasterPhraseTranslations(phraseRef: string): Observable<{ phrase_ref: string; translations: { language: string; translation: string }[] }> {
@@ -298,7 +298,7 @@ export class DataService {
     );
   }
 
-  /** Replaces the whole per-language translations list for a phrase concept
+  /** Replaces the whole per-language translations list for a master phrase
    *  (upserts the Translations doc). Requires global admin role. */
   updateMasterPhraseTranslations(
     phraseRef: string,

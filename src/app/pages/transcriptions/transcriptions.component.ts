@@ -554,7 +554,7 @@ export class TranscriptionsComponent implements OnInit, OnDestroy {
 
   // --- Transcription editing ---
   //
-  // Unlike phrases (per-sample text over a shared MasterPhrase concept), a
+  // Unlike phrases (per-sample text over a shared master phrase), a
   // transcription is wholly sample-specific: its linked research questions /
   // categories live directly on the doc as flat question_ids/category_ids
   // arrays, with no master layer and no overrides. So the connection editor

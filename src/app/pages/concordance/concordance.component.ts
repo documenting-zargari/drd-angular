@@ -113,7 +113,7 @@ interface FrequencyBlock {
   sample_count: number;
   dialect_count: number;
   country_count: number;
-  concept_count?: number;
+  master_phrase_count?: number;
   by_country: { country_code: string; count: number }[];
   forms: { form: string; count: number }[];
 }
@@ -240,7 +240,7 @@ export class ConcordanceComponent implements OnInit, OnDestroy {
       }
       return concat(
         of<PhraseData>({ ...empty, loading: true }),
-        this.dataService.concordancePhrases(q, this.optsFor(vm, { group: 'concept', sort: 'phrase_ref', pageSize: this.PHRASE_FORM_CAP })).pipe(
+        this.dataService.concordancePhrases(q, this.optsFor(vm, { group: 'form', sort: 'phrase_ref', pageSize: this.PHRASE_FORM_CAP })).pipe(
           map((res: any) => {
             const rows: any[] = res.results ?? [];
             const formCount = res.group_count ?? rows.length;

@@ -2525,7 +2525,7 @@ export class TablesComponent implements OnInit, OnDestroy {
   }
 
   /** Master Edit Mode gate — the reverse of canEditSelectedSample: only
-   *  available with no sample selected (it edits the shared phrase concept,
+   *  available with no sample selected (it edits the shared master phrase,
    *  not any one sample's data), and only to global admins, same privilege
    *  as the Phrases page's master editor. */
   canEnterMasterEditMode(): boolean {
