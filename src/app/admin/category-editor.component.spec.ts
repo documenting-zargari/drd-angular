@@ -251,6 +251,47 @@ describe('CategoryEditorComponent', () => {
     expect(component.selectedId()).toBe(4);
   });
 
+  it('marks a category as a table, and knows the table of its descendants', () => {
+    const { fixture, component } = setup();
+    pick(component, 2);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Not shown as a table');
+    component.setTable(true);
+    const tabled = NODES.map(n => n.id === 2 ? { ...n, view_slug: 'auto-2' } : n);
+    finishEdit({ op: 'set_table', id: 2, on: true }, 2, tabled);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Shown as a table');
+    expect(component.tableLink(component.table()!)).toEqual({ view: 'auto-2', cat: 2, project: 'kurd' });
+    expect(component.tableCount()).toBe(1);
+    pick(component, 3);
+    fixture.detectChanges();
+    expect(component.table()?.id).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('Part of the table');
+    pick(component, 5);
+    expect(component.tableBelow()).toBeNull();
+    // The root's child "morphs" holds the table: a group above it can't be one.
+    expect(component.isAutoTable(component.byId().get(2)!)).toBeTrue();
+  });
+
+  it('suggests tables as one edit', () => {
+    const { component } = setup();
+    component.suggestTables();
+    finishEdit({ op: 'suggest_tables' }, null);
+  });
+
+  it('previews the automatic table of the selection', () => {
+    const { fixture, component } = setup();
+    pick(component, 2);
+    component.showPreview();
+    http.expectOne(`${base}/table-preview/?id=2`).flush({ slug: 'auto-2', title: 'morphs',
+      spec: { sections: [{ heading: null, tables: [{ rows: [{ labels: ['def'], questionId: 3 },
+        { labels: ['indef'], questionId: 4 }] }] }] } });
+    fixture.detectChanges();
+    const cells = [...fixture.nativeElement.querySelectorAll('.table-preview td')].map((td: HTMLElement) => td.textContent);
+    expect(cells).toContain('def');
+    expect(cells).toContain('indef');
+  });
+
   it('hides editing for a locked project', () => {
     const { fixture } = setup({ locked: true });
     expect(fixture.nativeElement.textContent).toContain('not edited yet');

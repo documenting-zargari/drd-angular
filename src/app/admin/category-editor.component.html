@@ -4,13 +4,19 @@
   <h4 class="mb-0">Categories</h4>
   <span class="text-muted">{{ projectName() }}</span>
   @if (tree()) {
-    <span class="small text-muted">· {{ counts().all }} categories, {{ counts().questions }} research questions</span>
+    <span class="small text-muted">· {{ counts().all }} categories, {{ counts().questions }} research questions,
+      {{ tableCount() }} tables</span>
   }
   <div class="ms-auto d-flex flex-wrap gap-2">
     <button class="btn btn-sm btn-outline-secondary" [class.active]="panel() === 'upload'" (click)="show('upload')"
             [disabled]="locked()"><i class="bi bi-upload me-1"></i>Upload outline</button>
     <button class="btn btn-sm btn-outline-secondary" (click)="download()">
       <i class="bi bi-download me-1"></i>Download outline</button>
+    @if (!locked()) {
+      <button class="btn btn-sm btn-outline-secondary" [disabled]="busy()" (click)="suggestTables()"
+              title="Mark a table for each top-level category with up to 80 research questions; bigger ones are split at their subcategories. You can undo it.">
+        <i class="bi bi-table me-1"></i>Suggest tables</button>
+    }
     <button class="btn btn-sm btn-outline-secondary" [class.active]="panel() === 'history'" (click)="show('history')">
       <i class="bi bi-clock-history me-1"></i>History</button>
     <button class="btn btn-sm btn-outline-secondary" [class.active]="panel() === 'integrity'" (click)="show('integrity')">
@@ -307,6 +313,62 @@
                 {{ sum.transcriptions }} transcription segments · {{ sum.answers }} answers
               </p>
             } @else { <div class="spinner-border spinner-border-sm mb-3"></div> }
+
+            <h6>Table
+              <app-info-tip label="Tables">A category marked as a table shows everything under it as one table on
+                the Tables page: its subcategories become sections, its research questions rows. The table is
+                built from the categories whenever it is opened, so renaming, moving or adding categories changes it
+                at once. Tables can't be inside other tables.</app-info-tip>
+            </h6>
+            <div class="small mb-3">
+              @if (table(); as t) {
+                @if (t.id === s.id) {
+                  <p class="mb-2"><span class="badge text-bg-light border me-1">table</span>Shown as a table.
+                    <a class="ms-1" [routerLink]="['/tables']" [queryParams]="tableLink(t)" target="_blank">Open it on
+                      the Tables page <i class="bi bi-box-arrow-up-right"></i></a></p>
+                  @if (!locked() && isAutoTable(t)) {
+                    <button class="btn btn-sm btn-outline-secondary me-2" [disabled]="busy()" (click)="setTable(false)">
+                      Stop showing as a table</button>
+                  } @else if (!isAutoTable(t)) {
+                    <p class="text-muted mb-2">This table has its own layout.</p>
+                  }
+                } @else {
+                  <p class="mb-2">Part of the table
+                    <a href="" (click)="$event.preventDefault(); select(t.id)">{{ t.name }}</a>.</p>
+                }
+              } @else if (tableBelow()) {
+                <p class="mb-2 text-muted">Not a table: it contains the table
+                  <a href="" (click)="$event.preventDefault(); select(tableBelow()!.id)">{{ tableBelow()!.name }}</a>,
+                  and tables can't be nested.</p>
+              } @else {
+                <p class="mb-2 text-muted">Not shown as a table.</p>
+                @if (!locked()) {
+                  <button class="btn btn-sm btn-outline-primary me-2" [disabled]="busy()" (click)="setTable(true)">
+                    <i class="bi bi-table me-1"></i>Show as a table</button>
+                }
+              }
+              @if (!table() || isAutoTable(table())) {
+                <button class="btn btn-sm btn-outline-secondary" (click)="preview() ? preview.set(null) : showPreview()">
+                  {{ preview() ? 'Hide preview' : 'Preview' }}</button>
+              }
+              @if (preview(); as p) {
+                <div class="border rounded mt-2 p-2 table-preview">
+                  <div class="fw-semibold mb-1">{{ p.title }}</div>
+                  @for (sec of p.spec.sections; track $index) {
+                    @if (sec.heading) { <div class="fw-semibold mt-2">{{ sec.heading }}</div> }
+                    <table class="table table-sm table-bordered mb-1">
+                      <tbody>
+                        @for (row of sec.tables[0].rows; track $index) {
+                          <tr><td>{{ row.labels.join(' › ') }}</td><td class="text-muted">form</td></tr>
+                        } @empty {
+                          <tr><td class="text-muted">No research questions yet.</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                </div>
+              }
+            </div>
 
             @if (!locked()) {
               <h6>Change</h6>

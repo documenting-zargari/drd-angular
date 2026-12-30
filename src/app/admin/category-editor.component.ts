@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 
 import {
   CategoryEdit, CategoryEditorService, CategorySummary, EditOp, EditResult, EditorNode, EditorTree,
-  IntegrityProblem, OutlineReport,
+  IntegrityProblem, OutlineReport, TablePreview,
 } from '../api/category-editor.service';
 import { ProjectService } from '../api/project.service';
 import { InfoTipComponent } from '../shared/info-tip/info-tip.component';
@@ -77,6 +77,7 @@ type Panel = 'none' | 'upload' | 'history' | 'integrity';
     .tree-row.selected { background: var(--bs-primary-bg-subtle); }
     .twisty { display: inline-block; width: 1.1rem; color: var(--bs-secondary-color); }
     .outline-text { font-family: var(--bs-font-monospace); font-size: .85rem; }
+    .table-preview { max-height: 22rem; overflow-y: auto; }
     pre.example { background: var(--bs-tertiary-bg); padding: .5rem .75rem; border-radius: .375rem; }
   `],
 })
@@ -96,6 +97,7 @@ export class CategoryEditorComponent {
   /** The latest edit made here, offered for undo. */
   readonly lastEdit = signal<CategoryEdit | null>(null);
   readonly panel = signal<Panel>('none');
+  readonly preview = signal<TablePreview | null>(null);
 
   // Details form
   nameDraft = '';
@@ -154,6 +156,38 @@ export class CategoryEditorComponent {
     return targets;
   });
 
+  /** The table the selected category belongs to (itself or an ancestor). */
+  readonly table = computed((): EditorNode | null => {
+    const root = this.tree()?.root_id;
+    for (let n: EditorNode | undefined | null = this.selected(); n && n.id !== root;
+         n = this.byId().get(n.parent_id ?? -1)) {
+      if (n.view_slug) return n;
+    }
+    return null;
+  });
+  /** A table below the selected category (then it can't be one itself). */
+  readonly tableBelow = computed((): EditorNode | null => {
+    const s = this.selected();
+    if (!s) return null;
+    const stack = [...(this.kids().get(s.id) ?? [])];
+    while (stack.length) {
+      const n = stack.pop()!;
+      if (n.view_slug) return n;
+      stack.push(...(this.kids().get(n.id) ?? []));
+    }
+    return null;
+  });
+  readonly tableCount = computed(() => this.nodes().filter(n => n.view_slug).length);
+
+  /** Query parameters that open a table on the Tables page, in this project. */
+  tableLink(node: EditorNode): Record<string, string | number> {
+    return { view: node.view_slug!, cat: node.id, project: this.slug };
+  }
+
+  isAutoTable(node: EditorNode | null): boolean {
+    return !!node?.view_slug?.startsWith('auto-');
+  }
+
   constructor() {
     this.projects.get(this.slug).subscribe({ next: p => this.projectName.set(p.name), error: () => {} });
     this.load(true);
@@ -200,6 +234,7 @@ export class CategoryEditorComponent {
     this.confirmDelete = false;
     this.moveTarget = null;
     this.newName = '';
+    this.preview.set(null);
     const node = this.byId().get(id ?? -1);
     this.nameDraft = node?.name ?? '';
     if (id !== null) {
@@ -235,6 +270,25 @@ export class CategoryEditorComponent {
         this.select(null);
       }
       if (this.panel() === 'history') this.openHistory();
+    });
+  }
+
+  setTable(on: boolean): void {
+    const s = this.selected();
+    if (s) this.run({ op: 'set_table', id: s.id, on }, s.id);
+  }
+
+  suggestTables(): void {
+    this.run({ op: 'suggest_tables' }, this.selectedId());
+  }
+
+  /** Show what the selected category's automatic table looks like. */
+  showPreview(): void {
+    const s = this.selected();
+    if (!s) return;
+    this.api.tablePreview(this.slug, s.id).subscribe({
+      next: p => { if (this.selectedId() === s.id) this.preview.set(p); },
+      error: err => this.error.set(apiError(err)),
     });
   }
 

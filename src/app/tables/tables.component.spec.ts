@@ -216,6 +216,41 @@ describe('TablesComponent', () => {
     });
   });
 
+  describe('getSelectedViewTitle', () => {
+    it('uses the spec title, so automatic tables (no HTML) have one', () => {
+      component.selectedView = { slug: 'auto-4', content: '', spec: { title: 'Morpho-syntax', sections: [] } };
+      expect(component.getSelectedViewTitle()).toBe('Morpho-syntax');
+    });
+
+    it('falls back to the legacy <h1>, then the category name', () => {
+      component.selectedView = { content: '<h1>Pronouns</h1>' };
+      expect(component.getSelectedViewTitle()).toBe('Pronouns');
+      component.selectedView = { content: '' };
+      component.selectedCategory = { id: 4, name: 'Verbs' };
+      expect(component.getSelectedViewTitle()).toBe('Verbs');
+    });
+  });
+
+  describe('question labels of a table without legacy HTML', () => {
+    it('loads the unknown questions so the edit dialog shows their path', () => {
+      const data = TestBed.inject(DataService);
+      const labels = TestBed.inject(CategoryLabelService);
+      labels.remember({ id: 3, name: 'known', hierarchy: ['Kurdish', 'known'] } as any);
+      const batch = spyOn(data, 'getCategoriesByIds').and.callFake((ids: number[]) => {
+        labels.remember(ids.map(id => ({ id, name: 'factual', hierarchy: ['Kurdish', 'Morpho-syntax', 'Complement', 'factual'] })) as any);
+        return of([]);
+      });
+      const spec = { schemaVersion: 1, title: 'Morpho-syntax', sections: [{ heading: null, tables: [{
+        kind: 'template', caption: null, rowHeaderWidth: 1, columnHeader: [], multiAnswer: 'rows',
+        columns: [{ cell: { field: 'form', layout: 'inline' } }],
+        rows: [{ labels: ['factual'], questionId: 6 }, { labels: ['known'], questionId: 3 }] }] }] };
+      (component as any).applyView({ slug: 'auto-4', content: '', spec });
+      expect(batch).toHaveBeenCalledOnceWith([6]);
+      expect(component.getQuestionHierarchyForCriterion(6)).not.toBe('Question 6');
+      expect(component.getQuestionHierarchyForCriterion(6)).toContain('factual');
+    });
+  });
+
   describe('getQuestionHierarchy', () => {
     // Regression: the label lookup used to be keyed by the answer's legacy
     // `category` field (a per-source-table text label, since dropped from

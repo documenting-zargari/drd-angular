@@ -618,6 +618,9 @@ export class DataService {
 
   /** Cached variant: shares a single HTTP request per slug across subscribers. */
   getViewBySlugCached(slug: string): Observable<any> {
+    // Automatic tables (auto-<id>) are generated from the category tree and
+    // change with every category edit: never cached.
+    if (slug.startsWith('auto-')) return this.getViewBySlug(slug);
     const existing = this.viewsByFilename.get(slug);
     if (existing) return existing;
     const stream = this.getViewBySlug(slug).pipe(

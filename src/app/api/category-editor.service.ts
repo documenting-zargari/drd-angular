@@ -88,13 +88,23 @@ export interface IntegrityProblem {
   more: number;
 }
 
+/** An automatic table: sections of rows, each row a research question
+ *  labelled with its path below the section. */
+export interface TablePreview {
+  slug: string;
+  title: string;
+  spec: { sections: { heading: string | null; tables: { rows: { labels: string[]; questionId: number }[] }[] }[] };
+}
+
 export type EditOp =
   | { op: 'rename'; id: number; name: string }
   | { op: 'create'; parent_id: number; name: string; is_leaf?: boolean; position?: number }
   | { op: 'reorder'; id: number; position: number }
   | { op: 'move'; id: number; parent_id: number; position?: number }
   | { op: 'delete'; id: number }
-  | { op: 'set_type'; id: number; is_leaf: boolean };
+  | { op: 'set_type'; id: number; is_leaf: boolean }
+  | { op: 'set_table'; id: number; on: boolean }
+  | { op: 'suggest_tables' };
 
 /** The category editor API (/category-edits/) of one project. Every call
  *  names the project explicitly: the editor works on the project being
@@ -110,6 +120,11 @@ export class CategoryEditorService {
 
   tree(slug: string): Observable<EditorTree> {
     return this.http.get<EditorTree>(`${this.base}/tree/`, this.opts(slug));
+  }
+
+  /** The automatic table of a category (whether it is marked as a table or not). */
+  tablePreview(slug: string, id: number): Observable<TablePreview> {
+    return this.http.get<TablePreview>(`${this.base}/table-preview/?id=${id}`, this.opts(slug));
   }
 
   summary(slug: string, id: number): Observable<CategorySummary> {

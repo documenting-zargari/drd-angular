@@ -784,7 +784,21 @@ export class TablesComponent implements OnInit, OnDestroy {
       this.answerData = {};
     }
     this.fetchSpecAnswers();
+    this.loadSpecQuestionLabels();
     this.updatePageTitle();
+  }
+
+  /** Load the categories of the table's questions that the label cache
+   *  doesn't know yet, so dialogs show their full path rather than
+   *  "Question N". (Stored Romani tables got them as a side effect of the
+   *  legacy HTML path; automatic tables have no HTML.) */
+  private loadSpecQuestionLabels(): void {
+    const missing = this.categoryLabels.missing(this.specQuestionIds(this.spec));
+    if (missing.length === 0) return;
+    // getCategoriesByIds records them in CategoryLabelService.
+    this.dataService.getCategoriesByIds(missing).subscribe({
+      error: (err: any) => console.error('Error loading table question labels:', err),
+    });
   }
 
   /** Ancestor category ids of the currently selected table's category, root
@@ -1581,20 +1595,18 @@ export class TablesComponent implements OnInit, OnDestroy {
   }
 
   getSelectedViewTitle(): string {
-    if (!this.selectedView || !this.selectedView.content) {
-      return 'Untitled';
+    const view = this.selectedView;
+    if (!view) return 'Untitled';
+    // The spec's title; automatic tables have no legacy HTML.
+    const fromSpec = (view.spec?.title ?? view.title ?? '').trim();
+    if (fromSpec) return fromSpec;
+    if (view.content) {
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = view.content;
+      const h1 = tempDiv.querySelector('h1')?.textContent?.trim();
+      if (h1) return h1;
     }
-    
-    // Extract H1 title from content
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = this.selectedView.content;
-    const h1Element = tempDiv.querySelector('h1');
-    
-    if (h1Element) {
-      return h1Element.textContent?.trim() || 'Untitled';
-    }
-    
-    return 'Untitled';
+    return this.selectedCategory?.name || 'Untitled';
   }
 
   getSelectedViewHierarchy(): string[] {
