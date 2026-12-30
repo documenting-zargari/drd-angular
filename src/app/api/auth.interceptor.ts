@@ -14,7 +14,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // inject() must run synchronously in the interceptor's own call frame —
   // captured here so it's available inside the async catchError below.
   const userService = inject(UserService);
-  const project = inject(ProjectService).slug;
+  // A request may name its project itself (the admin pages work on the
+  // project being edited, not necessarily the one the app is showing).
+  const project = req.headers.get('X-Project') ?? inject(ProjectService).slug;
 
   const token = localStorage.getItem('authToken');
   const authedReq = token

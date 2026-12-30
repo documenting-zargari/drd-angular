@@ -55,6 +55,15 @@ describe('ProjectService', () => {
     localStorage.removeItem('project');
   });
 
+  it('sends the current project with every request unless the request names one', () => {
+    setUp('kurdish');
+    const client = TestBed.inject(HttpClient);
+    client.get(`${environment.apiUrl}/a/`).subscribe();
+    client.get(`${environment.apiUrl}/b/`, { headers: { 'X-Project': 'arabic' } }).subscribe();
+    expect(http.expectOne(`${environment.apiUrl}/a/`).request.headers.get('X-Project')).toBe('kurdish');
+    expect(http.expectOne(`${environment.apiUrl}/b/`).request.headers.get('X-Project')).toBe('arabic');
+  });
+
   it('lists the visible projects and knows the current one', () => {
     setUp('kurdish');
     service.load();

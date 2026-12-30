@@ -37,6 +37,7 @@ export class DatasetUploadComponent {
 
   file: File | null = null;
   separator = '-';
+  everyLevel = true;
   visible = true;
   readonly busy = signal(false);
   readonly errors = signal<ProblemGroup[]>([]);
@@ -62,7 +63,8 @@ export class DatasetUploadComponent {
     this.busy.set(true);
     this.errors.set([]);
     this.errorWarnings.set([]);
-    this.service.importDataset(this.slug(), this.file, { dryRun, separator: this.separator, visible: this.visible })
+    this.service.importDataset(this.slug(), this.file, { dryRun, separator: this.separator, visible: this.visible,
+      everyLevel: this.everyLevel })
       .subscribe({
         next: result => {
           this.busy.set(false);

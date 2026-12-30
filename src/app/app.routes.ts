@@ -42,6 +42,11 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/project-edit.component').then(m => m.ProjectEditComponent),
         data: { title: 'Edit project' },
       },
+      {
+        path: 'projects/:slug/categories',
+        loadComponent: () => import('./admin/category-editor.component').then(m => m.CategoryEditorComponent),
+        data: { title: 'Categories' },
+      },
     ],
   },
   // Old Admin links.

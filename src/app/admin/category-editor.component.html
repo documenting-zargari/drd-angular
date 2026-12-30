@@ -1,0 +1,381 @@
+<nav class="mb-3"><a [routerLink]="['/admin/projects', slug]">&larr; {{ projectName() }}</a></nav>
+
+<div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+  <h4 class="mb-0">Categories</h4>
+  <span class="text-muted">{{ projectName() }}</span>
+  @if (tree()) {
+    <span class="small text-muted">· {{ counts().all }} categories, {{ counts().questions }} research questions</span>
+  }
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <button class="btn btn-sm btn-outline-secondary" [class.active]="panel() === 'upload'" (click)="show('upload')"
+            [disabled]="locked()"><i class="bi bi-upload me-1"></i>Upload outline</button>
+    <button class="btn btn-sm btn-outline-secondary" (click)="download()">
+      <i class="bi bi-download me-1"></i>Download outline</button>
+    <button class="btn btn-sm btn-outline-secondary" [class.active]="panel() === 'history'" (click)="show('history')">
+      <i class="bi bi-clock-history me-1"></i>History</button>
+    <button class="btn btn-sm btn-outline-secondary" [class.active]="panel() === 'integrity'" (click)="show('integrity')">
+      <i class="bi bi-check2-square me-1"></i>Check</button>
+  </div>
+</div>
+
+@if (locked() && tree()) {
+  <div class="alert alert-info py-2">
+    The Romani categories can be viewed, checked and downloaded here, but not edited yet.
+  </div>
+}
+
+@if (error()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ error() }}
+    <button type="button" class="btn-close" (click)="error.set('')"></button>
+  </div>
+}
+
+@if (lastEdit(); as e) {
+  <div class="alert alert-success py-2 d-flex align-items-center gap-2">
+    <i class="bi bi-check-circle"></i>
+    <span>{{ e.summary }}</span>
+    <button class="btn btn-sm btn-outline-success ms-auto" [disabled]="busy()" (click)="undo(e)">Undo</button>
+    <button type="button" class="btn-close" (click)="lastEdit.set(null)"></button>
+  </div>
+}
+
+<!-- ===================== Upload ===================== -->
+@if (panel() === 'upload') {
+  <section class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Upload an outline</h5>
+      <div class="row g-4">
+        <div class="col-lg-5 small">
+          <p>Edit the whole tree as a plain text file: download the outline, change it in any text editor, upload
+            it here. You first see what would change; nothing is saved until you press <em>Apply</em>, and the whole
+            upload can be undone like any other edit.</p>
+          <p class="mb-1"><strong>The format</strong> — one line per category:</p>
+          <pre class="example small mb-2">Morpho-syntax  #4
+  complement  #5
+    factual  #6 ?
+    non-factual  #7 ?
+  Case
+    oblique ?</pre>
+          <ul class="ps-3 mb-2">
+            <li><strong>Indentation</strong> is the level: indent a line (spaces or tabs, the same way
+              throughout) to put it under the line above. The project itself isn't listed.</li>
+            <li><strong><code>#12</code></strong> at the end is the category's id. Keep it: that's how a category
+              is recognised when you rename or move it. A line <strong>without an id is a new category</strong>.</li>
+            <li><strong><code>?</code></strong> at the end marks a <strong>research question</strong>; lines
+              without it are groups. Changing that works only while nothing is linked to the category.</li>
+            <li><code>[table]</code> marks table categories; it's ignored on upload.</li>
+            <li>Lines starting with <code>#</code> and a space are comments.</li>
+          </ul>
+          <p class="mb-1"><strong>What an upload can do:</strong> rename (the old name is kept as a former name, so
+            later dataset uploads still find the category), move (indent differently or put the line elsewhere),
+            reorder (the file's order is the new order), add, and change group ↔ research question.</p>
+          <p class="mb-0"><strong>Lines you remove</strong> are listed, not deleted. Tick the box below to also
+            delete the removed categories that have no linked data; categories with data always stay.</p>
+        </div>
+        <div class="col-lg-7">
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <button class="btn btn-sm btn-outline-primary" (click)="loadCurrentIntoBox()">
+              Start from the current tree</button>
+            <label class="btn btn-sm btn-outline-primary mb-0">
+              Open a file… <input type="file" accept=".txt,text/plain" hidden (change)="readFile($event)">
+            </label>
+          </div>
+          <textarea class="form-control outline-text mb-2" rows="16" spellcheck="false" [(ngModel)]="outlineText"
+                    (ngModelChange)="resetOutlineResult()"
+                    placeholder="Paste or open an outline, or start from the current tree"></textarea>
+          <div class="form-check mb-2">
+            <input id="del-missing" class="form-check-input" type="checkbox" [(ngModel)]="deleteMissing"
+                   (ngModelChange)="resetOutlineResult()">
+            <label class="form-check-label" for="del-missing">Delete categories that are not in the file, if they
+              have no linked data</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" [disabled]="busy() || !outlineText.trim()" (click)="previewOutline()">
+              Preview changes</button>
+            <button class="btn btn-primary" [disabled]="busy() || !outlineHasChanges || outlineApplied()"
+                    (click)="applyOutline()">Apply</button>
+          </div>
+
+          @if (outlineProblems().length) {
+            <div class="alert alert-danger mt-3 mb-0">
+              <strong>The file can't be used yet:</strong>
+              <table class="table table-sm mb-0 mt-2 small">
+                <thead><tr><th>Line</th><th>Problem</th></tr></thead>
+                <tbody>
+                  @for (p of outlineProblems(); track $index) {
+                    <tr><td>{{ p.row }}</td><td>{{ p.message }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (outlineReport(); as r) {
+            <div class="mt-3">
+              <div class="alert py-2" [class.alert-success]="outlineApplied()" [class.alert-secondary]="!outlineApplied()">
+                @if (outlineApplied()) { <strong>Applied.</strong> } @else { <strong>Preview.</strong> }
+                {{ outlineSummary() }}
+              </div>
+              @if (r.stale) {
+                <div class="alert alert-warning py-2">The tree was changed after this outline was downloaded.
+                  Applying it undoes those changes where they differ; check the list below.</div>
+              }
+              <ul class="small mb-0">
+                @for (c of r.created; track $index) { <li><span class="badge text-bg-success me-1">new</span>{{ c.name }}
+                  <span class="text-muted">(line {{ c.row }})</span></li> }
+                @for (c of r.renamed; track c.id) { <li><span class="badge text-bg-primary me-1">renamed</span>
+                  {{ c.from }} → <strong>{{ c.to }}</strong></li> }
+                @for (c of r.moved; track c.id) { <li><span class="badge text-bg-info me-1">moved</span>
+                  <strong>{{ c.name }}</strong>: from {{ c.from }} into {{ c.to }}</li> }
+                @for (c of r.retyped; track c.id) { <li><span class="badge text-bg-warning me-1">type</span>
+                  {{ c.name }} becomes a {{ c.to }}</li> }
+                @for (c of r.deleted; track c.id) { <li><span class="badge text-bg-danger me-1">deleted</span>
+                  {{ c.path }}</li> }
+              </ul>
+              @if (r.missing.length) {
+                @let kept = r.missing.length - r.deleted.length;
+                @if (kept > 0) {
+                  <p class="small mt-2 mb-1"><strong>Not in the file, kept:</strong></p>
+                  <ul class="small mb-0">
+                    @for (m of r.missing; track m.id) {
+                      @if (!deleteMissing || !m.deletable) {
+                        <li>{{ m.path }} <span class="text-muted">#{{ m.id }}</span>
+                          @if (m.links) { · {{ m.links }} linked document(s) }
+                          @else if (!m.deletable) { · has subcategories that stay }
+                          @else { · no data (tick the box above to delete) }
+                        </li>
+                      }
+                    }
+                  </ul>
+                }
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+}
+
+<!-- ===================== History ===================== -->
+@if (panel() === 'history') {
+  <section class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="card-title">History</h5>
+      @if (!history().length) { <p class="text-muted mb-0">No edits yet.</p> }
+      <table class="table table-sm small mb-0 align-middle">
+        <tbody>
+          @for (e of history(); track e._key) {
+            <tr [class.text-muted]="e.undone_by">
+              <td class="text-nowrap">{{ e.timestamp | slice: 0 : 16 }}</td>
+              <td>{{ e.actor || '—' }}</td>
+              <td>
+                @if (e.undone_by) { <s>{{ e.summary || e.op }}</s> <span class="badge text-bg-light border">undone</span> }
+                @else { {{ e.summary || e.op }} }
+              </td>
+              <td class="text-end">
+                @if (!e.undone_by && !locked()) {
+                  <button class="btn btn-sm btn-link py-0" [disabled]="busy()" (click)="undo(e)">Undo</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+<!-- ===================== Integrity ===================== -->
+@if (panel() === 'integrity') {
+  <section class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Consistency check</h5>
+      @if (integrity() === null) {
+        <div class="spinner-border spinner-border-sm"></div>
+      } @else if (!integrity()!.length) {
+        <p class="mb-0 text-success"><i class="bi bi-check-circle me-1"></i>No problems found.</p>
+      } @else {
+        @for (p of integrity(); track p.code) {
+          <div class="mb-2">
+            <span class="badge me-1" [class.text-bg-danger]="p.severity === 'error'"
+                  [class.text-bg-warning]="p.severity === 'warning'" [class.text-bg-secondary]="p.severity === 'info'">
+              {{ p.severity }}</span>
+            <strong>{{ p.message }}</strong> <span class="text-muted">({{ p.count }})</span>
+            <ul class="small mb-0">
+              @for (i of p.items; track $index) {
+                <li>
+                  @if (i.id !== null) { <a href="" (click)="$event.preventDefault(); select(i.id)">{{ i.name }} #{{ i.id }}</a> }
+                  {{ i.note }}
+                </li>
+              }
+              @if (p.more) { <li class="text-muted">… and {{ p.more }} more</li> }
+            </ul>
+          </div>
+        }
+      }
+    </div>
+  </section>
+}
+
+<!-- ===================== Tree + details ===================== -->
+@if (tree(); as t) {
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex gap-2 mb-2">
+            <input class="form-control form-control-sm" placeholder="Filter by name…" [ngModel]="filter()"
+                   (ngModelChange)="filter.set($event)">
+            <button class="btn btn-sm btn-outline-secondary" title="Open all" (click)="setAllExpanded(true)">
+              <i class="bi bi-arrows-expand"></i></button>
+            <button class="btn btn-sm btn-outline-secondary" title="Close all" (click)="setAllExpanded(false)">
+              <i class="bi bi-arrows-collapse"></i></button>
+          </div>
+          <div class="legend small text-muted mb-2 border border-primary-subtle rounded px-2 py-1">
+            <span class="me-3"><i class="bi bi-folder2 text-secondary"></i> group: holds other categories</span>
+            <span class="me-3"><i class="bi bi-question-circle text-primary"></i> research question: phrases and
+              answers are linked to it</span>
+            <span><span class="badge text-bg-light border">table</span> shown as a table</span>
+          </div>
+          <div class="tree small">
+            @for (row of rows(); track row.node.id) {
+              <div class="tree-row" [class.selected]="row.node.id === selectedId()"
+                   [style.padding-left.rem]="0.25 + row.depth * 1.1" (click)="select(row.node.id)">
+                <span class="twisty" (click)="row.hasChildren && toggle(row, $event)">
+                  @if (row.hasChildren) { <i class="bi" [class.bi-chevron-down]="row.expanded"
+                                             [class.bi-chevron-right]="!row.expanded"></i> }
+                </span>
+                @if (row.node.is_leaf) { <i class="bi bi-question-circle text-primary me-1" title="Research question"></i> }
+                @else { <i class="bi bi-folder2 text-secondary me-1" title="Group"></i> }
+                {{ row.node.name }}
+                @if (row.node.view_slug) { <span class="badge text-bg-light border ms-1">table</span> }
+              </div>
+            } @empty {
+              <p class="text-muted mb-0">@if (filter()) { Nothing matches. } @else { No categories yet. }</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          @if (selected(); as s) {
+            <div class="small text-muted mb-2">{{ path(s.id) }} <span class="ms-1">#{{ s.id }}</span></div>
+
+            <label class="form-label small mb-1" for="cat-name">Name</label>
+            <div class="input-group mb-3">
+              <input id="cat-name" class="form-control" [(ngModel)]="nameDraft" (keydown.enter)="rename()"
+                     [disabled]="locked() || busy()">
+              <button class="btn btn-outline-primary" (click)="rename()"
+                      [disabled]="locked() || busy() || !nameDraft.trim() || nameDraft.trim() === s.name">Rename</button>
+            </div>
+
+            <div class="mb-3">
+              <span class="form-label small d-block mb-1">Type
+                <app-info-tip label="Type">A <strong>research question</strong> is what phrases, transcriptions
+                  and answers are linked to; a <strong>group</strong> holds other categories (phrases can also be
+                  linked to a whole group). The type can be changed only while nothing is linked to the
+                  category.</app-info-tip>
+              </span>
+              <div class="btn-group btn-group-sm">
+                <button class="btn" [class.btn-primary]="!s.is_leaf" [class.btn-outline-primary]="s.is_leaf"
+                        [disabled]="locked() || busy() || !!summary()?.direct_links" (click)="setType(false)"><i class="bi bi-folder2 me-1"></i>Group</button>
+                <button class="btn" [class.btn-primary]="s.is_leaf" [class.btn-outline-primary]="!s.is_leaf"
+                        [disabled]="locked() || busy() || !!summary()?.direct_links" (click)="setType(true)"><i class="bi bi-question-circle me-1"></i>Research question</button>
+              </div>
+              @if (summary()?.direct_links) {
+                <span class="small text-muted ms-2">linked to {{ summary()!.direct_links }} document(s)</span>
+              }
+            </div>
+
+            @if (s.aliases?.length) {
+              <p class="small mb-3"><span class="text-muted">Former names / import names:</span>
+                {{ s.aliases!.join(', ') }}
+                <app-info-tip label="Former names">Earlier names and the tag it was imported from. Dataset uploads
+                  find the category under any of them.</app-info-tip></p>
+            }
+
+            <h6 class="mt-3">Linked data <span class="small text-muted fw-normal">(this category and everything under it)</span></h6>
+            @if (summary(); as sum) {
+              <p class="small mb-3">
+                {{ sum.groups }} subgroup(s) · {{ sum.questions }} research question(s) below<br>
+                {{ sum.master_phrases }} master phrases · {{ sum.phrases }} phrases in {{ sum.samples }} samples ·
+                {{ sum.transcriptions }} transcription segments · {{ sum.answers }} answers
+              </p>
+            } @else { <div class="spinner-border spinner-border-sm mb-3"></div> }
+
+            @if (!locked()) {
+              <h6>Change</h6>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-secondary" [disabled]="busy() || siblingIndex() <= 0"
+                        (click)="shift(-1)"><i class="bi bi-arrow-up"></i> Up</button>
+                <button class="btn btn-sm btn-outline-secondary"
+                        [disabled]="busy() || siblingIndex() >= siblings().length - 1"
+                        (click)="shift(1)"><i class="bi bi-arrow-down"></i> Down</button>
+              </div>
+
+              <div class="input-group input-group-sm mb-3">
+                <span class="input-group-text">Move into</span>
+                <select class="form-select" [(ngModel)]="moveTarget">
+                  <option [ngValue]="null" disabled>choose a category…</option>
+                  @for (m of moveTargets(); track m.id) { <option [ngValue]="m.id">{{ m.label }}</option> }
+                </select>
+                <button class="btn btn-outline-primary" [disabled]="busy() || moveTarget === null" (click)="move()">Move</button>
+              </div>
+
+              <div class="input-group input-group-sm mb-3">
+                <select class="form-select flex-grow-0 w-auto" [(ngModel)]="newWhere">
+                  <option value="child">Add inside</option>
+                  <option value="sibling">Add below</option>
+                </select>
+                <input class="form-control" placeholder="name of the new category" [(ngModel)]="newName"
+                       (keydown.enter)="add()">
+                <select class="form-select flex-grow-0 w-auto" [(ngModel)]="newIsLeaf">
+                  <option [ngValue]="false">group</option>
+                  <option [ngValue]="true">research question</option>
+                </select>
+                <button class="btn btn-outline-primary" [disabled]="busy() || !newName.trim()" (click)="add()">Add</button>
+              </div>
+
+              @if (!confirmDelete) {
+                <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete = true"
+                        [disabled]="busy() || !summary() || !!summary()!.direct_links || (kids().get(s.id)?.length ?? 0) > 0">
+                  <i class="bi bi-trash me-1"></i>Delete…</button>
+                @if ((kids().get(s.id)?.length ?? 0) > 0) {
+                  <span class="small text-muted ms-2">Only categories without subcategories can be deleted.</span>
+                } @else if (summary()?.direct_links) {
+                  <span class="small text-muted ms-2">It has linked data; deleting with data comes later.</span>
+                }
+              } @else {
+                <div class="alert alert-warning py-2 d-flex align-items-center gap-2 mb-0">
+                  Delete “{{ s.name }}”? (You can undo it.)
+                  <button class="btn btn-sm btn-danger ms-auto" [disabled]="busy()" (click)="remove()">Delete</button>
+                  <button class="btn btn-sm btn-outline-secondary" (click)="confirmDelete = false">Cancel</button>
+                </div>
+              }
+            }
+          } @else {
+            <p class="text-muted">Select a category on the left to see and change it.</p>
+            @if (!locked()) {
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">Add at the top level</span>
+                <input class="form-control" placeholder="name" [(ngModel)]="newName" (keydown.enter)="add()">
+                <select class="form-select flex-grow-0 w-auto" [(ngModel)]="newIsLeaf">
+                  <option [ngValue]="false">group</option>
+                  <option [ngValue]="true">research question</option>
+                </select>
+                <button class="btn btn-outline-primary" [disabled]="busy() || !newName.trim()" (click)="add()">Add</button>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+} @else if (!error()) {
+  <div class="text-center my-4"><div class="spinner-border"></div></div>
+}

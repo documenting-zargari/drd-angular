@@ -134,13 +134,14 @@ export class ProjectService {
   }
 
   /** Preview (dryRun) or run an upload of samples into `slug` from a long-format CSV. */
-  importDataset(slug: string, file: File, opts: { dryRun: boolean; separator: string; visible: boolean }):
+  importDataset(slug: string, file: File, opts: { dryRun: boolean; separator: string; visible: boolean; everyLevel?: boolean }):
       Observable<DatasetImportResult> {
     const form = new FormData();
     form.append('file', file);
     form.append('dry_run', String(opts.dryRun));
     form.append('separator', opts.separator);
     form.append('visible', String(opts.visible));
+    form.append('every_level', String(opts.everyLevel ?? true));
     return this.http.post<DatasetImportResult>(`${this.base}/${slug}/import-dataset/`, form);
   }
 

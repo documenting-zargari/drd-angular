@@ -62,14 +62,19 @@
         The character(s) that separate the levels of a tag. Tags that start the same way are put under one parent
         category, at every level. With <code>-</code>, the tags <code>phon-velar</code> and <code>phon-lateral</code>
         become <em>phon › velar</em> and <em>phon › lateral</em>, and <code>SR-LOC-V-C</code> next to
-        <code>SR-LOC-V-S</code> becomes <em>SR › LOC › V › C</em> and <em>… › S</em>. A start that only one tag has
-        isn't a group: <code>pos-pron</code> alone stays whole. Use what your tags use (e.g. <code>:&nbsp;</code>
+        <code>SR-LOC-V-S</code> becomes <em>SR › LOC › V › C</em> and <em>… › S</em>. Use what your tags use (e.g. <code>:&nbsp;</code>
         for <code>Vocab: Food</code>), or leave it empty for no grouping. The check shows the result; categories
         can be renamed later.
       </app-info-tip>
     </label>
     <input id="ds-sep" class="form-control" style="max-width: 6rem" maxlength="3" [(ngModel)]="separator"
            (ngModelChange)="reset()" placeholder="none">
+    <div class="form-check mt-2">
+      <input id="ds-every-level" class="form-check-input" type="checkbox" [(ngModel)]="everyLevel"
+             (ngModelChange)="reset()" [disabled]="!separator">
+      <label class="form-check-label" for="ds-every-level">Every separator starts a new level</label>
+      <div class="form-text">Untick to merge a level that would hold only one category into that category.</div>
+    </div>
   </div>
   <div class="col-12">
     <div class="form-check">

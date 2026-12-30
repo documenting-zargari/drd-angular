@@ -23,7 +23,7 @@ describe('Admin routes', () => {
   it('nests users and projects under /admin and redirects old /users links', () => {
     const admin = routes.find(r => r.path === 'admin')!;
     expect(admin.data?.['requiredRole']).toBe('admin');
-    expect(admin.children!.map(c => c.path)).toEqual(['', 'users', 'users/:id', 'projects', 'projects/new', 'projects/:slug']);
+    expect(admin.children!.map(c => c.path)).toEqual(['', 'users', 'users/:id', 'projects', 'projects/new', 'projects/:slug', 'projects/:slug/categories']);
     expect(routes.find(r => r.path === 'users')?.redirectTo).toBe('admin/users');
     // The own profile stays reachable for every logged-in user.
     const me = routes.find(r => r.path === 'users/me')!;
@@ -131,8 +131,10 @@ describe('DatasetUploadComponent problem display', () => {
     items: rows.map(row => ({ row, column: 'lat', value: 'abc', note: 'not a number' })),
   });
 
+  let service: { importDataset: jasmine.Spy; switchTo: () => void };
+
   async function upload(response: any) {
-    const service = {
+    service = {
       importDataset: jasmine.createSpy('importDataset').and.returnValue(throwError(() => ({ status: 400, error: response }))),
       switchTo: () => {},
     };
@@ -162,6 +164,11 @@ describe('DatasetUploadComponent problem display', () => {
     expect(el.textContent).toContain('and 30 more rows');
     // Warnings are shown too, so everything can be fixed in one pass.
     expect(el.querySelector('.alert-warning')?.textContent).toContain('These rows have no answer.');
+  });
+
+  it('sends "every separator starts a new level" (ticked by default)', async () => {
+    await upload({ error: 'x' });
+    expect(service.importDataset.calls.mostRecent().args[2]).toEqual(jasmine.objectContaining({ everyLevel: true }));
   });
 
   it('shows a plain message for other failures', async () => {
